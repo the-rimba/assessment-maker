@@ -1,0 +1,246 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Rimba\AssessmentMaker\Tests\Feature;
+
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Livewire\Livewire;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource\Pages\CreateAssessmentAttempt;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\CreateAssessment;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\EditAssessment;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource\Pages\CreateAssessmentType;
+use Rimba\AssessmentMaker\Models\Assessment;
+use Rimba\AssessmentMaker\Models\AssessmentAttempt;
+use Rimba\AssessmentMaker\Models\AssessmentType;
+use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
+use Rimba\AssessmentMaker\Tests\TestCase;
+
+class AssessmentTest extends TestCase
+{
+    public function test_authoring_and_executing_through_filament(): void
+    {
+        Livewire::test(CreateAssessmentType::class)
+            ->set('data.code', 'TYPE')->set('data.name', 'Type')
+            ->set('data.schema', [
+                'first' => $this->template()[0],
+                'second' => $this->template()[1],
+            ])
+            ->call('create')->assertHasNoErrors();
+        $type = AssessmentType::query()->where('code', 'TYPE')->firstOrFail();
+
+        Livewire::test(CreateAssessment::class)
+            ->set('data.assessment_type_id', $type->id)
+            ->set('data.code', 'ASSESSMENT')->set('data.name', 'Assessment')->set('data.passing_mark', 75)
+            ->set('data.content', $this->content())
+            ->call('create')->assertHasNoErrors();
+        $assessment = Assessment::query()->where('code', 'ASSESSMENT')->firstOrFail();
+
+        Livewire::test(CreateAssessmentAttempt::class)
+            ->set('data.assessment_id', $assessment->id)->set('data.participant', 'Operator')
+            ->assertSee('Read this first')->assertSee('First question')
+            ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b'])
+            ->call('create')->assertHasNoErrors();
+        self::assertTrue(AssessmentAttempt::query()->firstOrFail()->result);
+    }
+
+    private function template(): array
+    {
+        return [
+            ['type' => 'text', 'data' => ['name' => 'intro', 'label' => 'Intro', 'required' => true]],
+            ['type' => 'questions', 'data' => ['name' => 'questions', 'label' => 'Questions']],
+        ];
+    }
+
+    private function content(): array
+    {
+        return [
+            'intro' => 'Read this first',
+            'questions' => [
+                ['type' => 'quiz', 'data' => [
+                    'name' => 'q1',
+                    'label' => 'First question',
+                    'options' => [
+                        ['type' => 'option', 'data' => ['key' => 'a', 'value' => 'A', 'correct' => true]],
+                        ['type' => 'option', 'data' => ['key' => 'b', 'value' => 'B', 'correct' => false]],
+                    ],
+                ]],
+                ['type' => 'quiz', 'data' => [
+                    'name' => 'q2',
+                    'label' => 'Second question',
+                    'options' => [
+                        ['type' => 'option', 'data' => ['key' => 'a', 'value' => 'A', 'correct' => true]],
+                        ['type' => 'option', 'data' => ['key' => 'b', 'value' => 'B', 'correct' => true]],
+                        ['type' => 'option', 'data' => ['key' => 'c', 'value' => 'C', 'correct' => false]],
+                    ],
+                ]],
+            ],
+        ];
+    }
+
+    public function test_creation_and_attempt_keep_snapshots_when_type_and_assessment_change(): void
+    {
+        $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $this->template(), 'is_active' => true]);
+        $data = (new TestCreateAssessment)->prepare([
+            'assessment_type_id' => $type->id, 'code' => 'A1', 'name' => 'Assessment',
+            'passing_mark' => 75, 'is_active' => true, 'content' => $this->content(),
+            'template_fingerprint' => app(AssessmentSchemaService::class)->fingerprint($type->schema),
+        ]);
+        $assessment = Assessment::create($data);
+        $changedTemplate = $this->template();
+        $changedTemplate[0]['data']['label'] = 'Changed';
+        $type->update(['schema' => $changedTemplate]);
+        self::assertSame($this->template(), $assessment->fresh()->schema);
+
+        $data = (new TestCreateAssessmentAttempt)->prepare([
+            'assessment_id' => $assessment->id, 'participant' => 'operator', 'data' => ['q1' => 'a', 'q2' => ['b', 'a']],
+            'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
+                $assessment->schema, $assessment->content, $assessment->passing_mark,
+            ]),
+        ]);
+        $attempt = AssessmentAttempt::create($data);
+        $assessment->update(['content' => array_merge($this->content(), ['intro' => 'Changed']), 'passing_mark' => 100]);
+
+        self::assertSame($this->template(), $attempt->fresh()->schema);
+        self::assertSame($this->content(), $attempt->fresh()->content);
+        self::assertSame('75.00', $attempt->fresh()->passing_mark);
+        self::assertSame('100.00', $attempt->fresh()->score);
+        self::assertTrue($attempt->fresh()->result);
+    }
+
+    public function test_score_counts_exact_answers_and_rejects_missing_or_unknown_answers(): void
+    {
+        $service = new AssessmentSchemaService;
+        $result = $service->score($this->template(), $this->content(), ['q1' => 'a', 'q2' => ['a']]);
+        self::assertSame(1, $result['total']);
+        self::assertSame(2, $result['max']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $service->score($this->template(), $this->content(), ['q1' => 'a', 'q2' => ['a', 'unknown']]);
+    }
+
+    public function test_assessment_can_be_edited_using_its_snapshot_after_type_is_deactivated(): void
+    {
+        $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $this->template(), 'is_active' => true]);
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Original',
+            'passing_mark' => 75, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $type->update(['schema' => [['type' => 'questions', 'data' => ['name' => 'new', 'label' => 'New']]], 'is_active' => false]);
+
+        Livewire::test(EditAssessment::class, ['record' => $assessment->id])
+            ->set('data.name', 'Updated')
+            ->set('data.content.intro', 'Updated introduction')
+            ->call('save')->assertHasNoErrors();
+        self::assertSame('Updated introduction', $assessment->fresh()->content['intro']);
+        self::assertSame($this->template(), $assessment->fresh()->schema);
+        self::assertSame($type->id, $assessment->fresh()->assessment_type_id);
+    }
+
+    public function test_type_requires_questions_and_content_must_follow_template(): void
+    {
+        $service = new AssessmentSchemaService;
+        try {
+            $service->validateContent($this->template(), array_merge($this->content(), ['unexpected' => 'value']));
+            self::fail('Unexpected content should be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('unknown field', $exception->getMessage());
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $service->validateTemplate([['type' => 'text', 'data' => ['name' => 'intro', 'label' => 'Intro']]]);
+    }
+
+    public function test_long_text_and_image_template_fields_render_in_an_attempt(): void
+    {
+        $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'assessment-maker-'.Str::random(20);
+        $disk = Storage::build(['driver' => 'local', 'root' => $root, 'url' => '/storage']);
+        Storage::set('public', $disk);
+        $disk->put('assessments/example.png', 'image');
+        try {
+            $template = $this->template();
+            array_splice($template, 1, 0, [
+                ['type' => 'textarea', 'data' => ['name' => 'instructions', 'label' => 'Instructions', 'required' => true]],
+                ['type' => 'image', 'data' => ['name' => 'illustration', 'label' => 'Illustration', 'required' => true]],
+            ]);
+            $content = array_merge($this->content(), ['instructions' => 'Follow these instructions', 'illustration' => 'assessments/example.png']);
+            app(AssessmentSchemaService::class)->validateContent($template, $content);
+            $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $template, 'is_active' => true]);
+            $assessment = Assessment::create([
+                'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
+                'passing_mark' => 75, 'is_active' => true, 'schema' => $template, 'content' => $content,
+            ]);
+            Livewire::test(CreateAssessmentAttempt::class)
+                ->set('data.assessment_id', $assessment->id)
+                ->assertSee('Follow these instructions')
+                ->assertSee('Illustration')
+                ->assertSee('assessments/example.png', false);
+        } finally {
+            $disk->delete('assessments/example.png');
+            $disk->deleteDirectory('assessments');
+            rmdir($root);
+        }
+    }
+
+    public function test_inactive_type_and_assessment_cannot_be_used(): void
+    {
+        $type = AssessmentType::create(['code' => 'OFF', 'name' => 'Inactive', 'schema' => $this->template(), 'is_active' => false]);
+        try {
+            (new TestCreateAssessment)->prepare(['assessment_type_id' => $type->id, 'content' => $this->content()]);
+            self::fail('Inactive types should be rejected.');
+        } catch (ValidationException $exception) {
+            self::assertArrayHasKey('data.assessment_type_id', $exception->errors());
+        }
+
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'OFF', 'name' => 'Inactive',
+            'passing_mark' => 75, 'is_active' => false, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $this->expectException(ValidationException::class);
+        (new TestCreateAssessmentAttempt)->prepare(['assessment_id' => $assessment->id]);
+    }
+
+    public function test_changed_type_or_assessment_is_not_silently_submitted(): void
+    {
+        $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $this->template(), 'is_active' => true]);
+        $page = Livewire::test(CreateAssessment::class)
+            ->set('data.assessment_type_id', $type->id)
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)
+            ->set('data.content', $this->content());
+        $changedTemplate = $this->template();
+        $changedTemplate[0]['data']['label'] = 'Changed';
+        $type->update(['schema' => $changedTemplate]);
+        $page->call('create')->assertHasErrors(['data.assessment_type_id']);
+        self::assertSame(0, Assessment::query()->count());
+
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
+            'passing_mark' => 75, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $page = Livewire::test(CreateAssessmentAttempt::class)
+            ->set('data.assessment_id', $assessment->id)->set('data.participant', 'Operator')
+            ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b']);
+        $assessment->update(['passing_mark' => 100]);
+        $page->call('create')->assertHasErrors(['data.assessment_id']);
+        self::assertSame(0, AssessmentAttempt::query()->count());
+    }
+}
+
+class TestCreateAssessment extends CreateAssessment
+{
+    public function prepare(array $data): array
+    {
+        return $this->mutateFormDataBeforeCreate($data);
+    }
+}
+
+class TestCreateAssessmentAttempt extends CreateAssessmentAttempt
+{
+    public function prepare(array $data): array
+    {
+        return $this->mutateFormDataBeforeCreate($data);
+    }
+}

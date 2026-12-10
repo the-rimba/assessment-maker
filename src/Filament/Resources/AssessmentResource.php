@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Rimba\AssessmentMaker\Filament\Resources;
+
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Builder;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\Str;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\CreateAssessment;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\EditAssessment;
+use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\ListAssessments;
+use Rimba\AssessmentMaker\Models\Assessment;
+use Rimba\AssessmentMaker\Models\AssessmentType;
+use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
+
+class AssessmentResource extends Resource
+{
+    protected static ?string $model = Assessment::class;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Select::make('assessment_type_id')->label('Assessment type')
+                ->options(fn (?Assessment $record): array => AssessmentType::query()->where('is_active', true)
+                    ->when($record, fn ($query) => $query->orWhereKey($record->assessment_type_id))
+                    ->orderBy('name')->pluck('name', 'id')->all())
+                ->required()->live()->disabledOn('edit')
+                ->afterStateUpdated(function (Set $set, $state): void {
+                    $type = AssessmentType::query()->where('is_active', true)->find($state);
+                    $set('content', []);
+                    $set('template_fingerprint', $type ? app(AssessmentSchemaService::class)->fingerprint($type->schema) : null);
+                }),
+            Hidden::make('template_fingerprint'),
+            TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true),
+            TextInput::make('name')->required()->maxLength(255),
+            TextInput::make('passing_mark')->numeric()->minValue(0)->maxValue(100)->required()->suffix('%'),
+            Toggle::make('is_active')->default(true),
+            Section::make('Content')->schema(function (Get $get, ?Assessment $record): array {
+                $type = $record ? null : AssessmentType::query()->where('is_active', true)->find($get('assessment_type_id'));
+                $fields = $record?->schema ?? $type?->schema ?? [];
+
+                return array_map(function (array $field) {
+                    $data = $field['data'];
+                    $name = 'content.'.$data['name'];
+                    $component = match ($field['type']) {
+                        'text' => TextInput::make($name),
+                        'textarea' => Textarea::make($name),
+                        'image' => FileUpload::make($name)->image()->disk('public')->directory('assessments')->visibility('public'),
+                        'questions' => self::questionsBuilder($name),
+                    };
+
+                    return $component->label($data['label'])->required($field['type'] === 'questions' || (bool) ($data['required'] ?? false));
+                }, $fields);
+            })->columnSpanFull(),
+        ]);
+    }
+
+    private static function questionsBuilder(string $name): Builder
+    {
+        return Builder::make($name)->minItems(1)->blocks([
+            Builder\Block::make('quiz')->label('Question')->schema([
+                Hidden::make('name')->default(fn (): string => 'q'.Str::ulid()),
+                TextInput::make('label')->label('Question')->required(),
+                Textarea::make('description'),
+                FileUpload::make('image')->image()->disk('public')->directory('assessments')->visibility('public'),
+                Builder::make('options')->required()->minItems(2)->blocks([
+                    Builder\Block::make('option')->schema([
+                        Hidden::make('key')->default(fn (): string => 'a'.Str::ulid()),
+                        TextInput::make('value')->label('Answer')->required(),
+                        Toggle::make('correct'),
+                    ]),
+                ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->columns([
+            TextColumn::make('code')->searchable()->sortable(),
+            TextColumn::make('name')->searchable()->sortable(),
+            TextColumn::make('assessmentType.name')->label('Type'),
+            TextColumn::make('passing_mark')->suffix('%')->sortable(),
+            IconColumn::make('is_active')->boolean(),
+        ])->recordActions([EditAction::make()]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListAssessments::route('/'),
+            'create' => CreateAssessment::route('/create'),
+            'edit' => EditAssessment::route('/{record}/edit'),
+        ];
+    }
+}

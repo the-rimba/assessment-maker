@@ -1,0 +1,24 @@
+{
+  "assessment_maker_assessment_types": [
+    {
+      "code": "SAMPLE-MULTIPLE-CHOICE",
+      "name": "Sample Multiple Choice",
+      "is_active": true,
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ]
+    },
+    {
+      "code": "SAMPLE-SCENARIO",
+      "name": "Sample Scenario Assessment",
+      "is_active": true,
+      "schema": [
+        {"type": "textarea", "data": {"name": "scenario", "label": "Scenario", "required": true}},
+        {"type": "text", "data": {"name": "instructions", "label": "Instructions", "required": true}},
+        {"type": "image", "data": {"name": "illustration", "label": "Illustration", "required": false}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "assessment_maker_assessment_attempts": [
+    {
+      "assessment_@code": "SAMPLE-INDUCTION-001",
+      "participant": "Example Trainee A",
+      "data": {"induction_q1": "ask", "induction_q2": ["portal", "trainer"]},
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "intro": "Fictional practice questions; follow your site's approved instructions.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "induction_q1", "label": "What should you do when an instruction is unclear?", "options": [
+            {"type": "option", "data": {"key": "ask", "value": "Ask an authorized person for guidance", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Guess and proceed", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "induction_q2", "label": "Which items help you locate current guidance? Select all that apply.", "options": [
+            {"type": "option", "data": {"key": "portal", "value": "The approved document portal", "correct": true}},
+            {"type": "option", "data": {"key": "trainer", "value": "An authorized trainer", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "An unverified note", "correct": false}}
+          ]}}
+        ]
+      },
+      "passing_mark": 100,
+      "result": true,
+      "score": 100
+    },
+    {
+      "assessment_@code": "SAMPLE-INDUCTION-001",
+      "participant": "Example Trainee B",
+      "data": {"induction_q1": "guess", "induction_q2": ["portal", "trainer"]},
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "intro": "Fictional practice questions; follow your site's approved instructions.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "induction_q1", "label": "What should you do when an instruction is unclear?", "options": [
+            {"type": "option", "data": {"key": "ask", "value": "Ask an authorized person for guidance", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Guess and proceed", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "induction_q2", "label": "Which items help you locate current guidance? Select all that apply.", "options": [
+            {"type": "option", "data": {"key": "portal", "value": "The approved document portal", "correct": true}},
+            {"type": "option", "data": {"key": "trainer", "value": "An authorized trainer", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "An unverified note", "correct": false}}
+          ]}}
+        ]
+      },
+      "passing_mark": 100,
+      "result": false,
+      "score": 50
+    },
+    {
+      "assessment_@code": "SAMPLE-QUALITY-001",
+      "participant": "Example Trainee C",
+      "data": {"quality_q1": "channel", "quality_q2": "invented"},
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "intro": "A fictional example illustrating a different passing mark.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "quality_q1", "label": "Where should a concern be reported?", "options": [
+            {"type": "option", "data": {"key": "channel", "value": "Through the approved reporting channel", "correct": true}},
+            {"type": "option", "data": {"key": "ignore", "value": "It should be ignored", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "quality_q2", "label": "What makes a record useful?", "options": [
+            {"type": "option", "data": {"key": "accurate", "value": "Accurate and complete information", "correct": true}},
+            {"type": "option", "data": {"key": "invented", "value": "Invented information", "correct": false}}
+          ]}}
+        ]
+      },
+      "passing_mark": 50,
+      "result": true,
+      "score": 50
+    },
+    {
+      "assessment_@code": "SAMPLE-SCENARIO-001",
+      "participant": "Example Trainee D",
+      "data": {"scenario_q1": "verify", "scenario_q2": "owner"},
+      "schema": [
+        {"type": "textarea", "data": {"name": "scenario", "label": "Scenario", "required": true}},
+        {"type": "text", "data": {"name": "instructions", "label": "Instructions", "required": true}},
+        {"type": "image", "data": {"name": "illustration", "label": "Illustration", "required": false}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "scenario": "A fictional team finds two documents with the same title and different revision numbers.",
+        "instructions": "Choose the best answer for each question.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "scenario_q1", "label": "How can the team identify the approved revision?", "options": [
+            {"type": "option", "data": {"key": "verify", "value": "Check the approved document source", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Choose one at random", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "scenario_q2", "label": "Who can clarify an unresolved discrepancy?", "options": [
+            {"type": "option", "data": {"key": "owner", "value": "The document owner or an authorized person", "correct": true}},
+            {"type": "option", "data": {"key": "nobody", "value": "Nobody needs to be consulted", "correct": false}}
+          ]}}
+        ]
+      },
+      "passing_mark": 100,
+      "result": true,
+      "score": 100
+    }
+  ]
+}

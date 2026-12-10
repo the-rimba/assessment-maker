@@ -1,0 +1,80 @@
+{
+  "assessment_maker_assessments": [
+    {
+      "assessment_type_@code": "SAMPLE-MULTIPLE-CHOICE",
+      "code": "SAMPLE-INDUCTION-001",
+      "name": "Sample Induction Quiz",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "intro": "Fictional practice questions; follow your site's approved instructions.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "induction_q1", "label": "What should you do when an instruction is unclear?", "options": [
+            {"type": "option", "data": {"key": "ask", "value": "Ask an authorized person for guidance", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Guess and proceed", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "induction_q2", "label": "Which items help you locate current guidance? Select all that apply.", "options": [
+            {"type": "option", "data": {"key": "portal", "value": "The approved document portal", "correct": true}},
+            {"type": "option", "data": {"key": "trainer", "value": "An authorized trainer", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "An unverified note", "correct": false}}
+          ]}}
+        ]
+      }
+    },
+    {
+      "assessment_type_@code": "SAMPLE-MULTIPLE-CHOICE",
+      "code": "SAMPLE-QUALITY-001",
+      "name": "Sample Quality Quiz",
+      "passing_mark": 50,
+      "is_active": true,
+      "schema": [
+        {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "intro": "A fictional example illustrating a different passing mark.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "quality_q1", "label": "Where should a concern be reported?", "options": [
+            {"type": "option", "data": {"key": "channel", "value": "Through the approved reporting channel", "correct": true}},
+            {"type": "option", "data": {"key": "ignore", "value": "It should be ignored", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "quality_q2", "label": "What makes a record useful?", "options": [
+            {"type": "option", "data": {"key": "accurate", "value": "Accurate and complete information", "correct": true}},
+            {"type": "option", "data": {"key": "invented", "value": "Invented information", "correct": false}}
+          ]}}
+        ]
+      }
+    },
+    {
+      "assessment_type_@code": "SAMPLE-SCENARIO",
+      "code": "SAMPLE-SCENARIO-001",
+      "name": "Sample Document Scenario",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {"type": "textarea", "data": {"name": "scenario", "label": "Scenario", "required": true}},
+        {"type": "text", "data": {"name": "instructions", "label": "Instructions", "required": true}},
+        {"type": "image", "data": {"name": "illustration", "label": "Illustration", "required": false}},
+        {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
+      ],
+      "content": {
+        "scenario": "A fictional team finds two documents with the same title and different revision numbers.",
+        "instructions": "Choose the best answer for each question.",
+        "questions": [
+          {"type": "quiz", "data": {"name": "scenario_q1", "label": "How can the team identify the approved revision?", "options": [
+            {"type": "option", "data": {"key": "verify", "value": "Check the approved document source", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Choose one at random", "correct": false}}
+          ]}},
+          {"type": "quiz", "data": {"name": "scenario_q2", "label": "Who can clarify an unresolved discrepancy?", "options": [
+            {"type": "option", "data": {"key": "owner", "value": "The document owner or an authorized person", "correct": true}},
+            {"type": "option", "data": {"key": "nobody", "value": "Nobody needs to be consulted", "correct": false}}
+          ]}}
+        ]
+      }
+    }
+  ]
+}
