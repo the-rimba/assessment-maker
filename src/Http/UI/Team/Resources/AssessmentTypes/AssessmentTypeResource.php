@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rimba\AssessmentMaker\Filament\Resources;
+namespace Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes;
 
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Builder;
@@ -15,9 +15,9 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource\Pages\CreateAssessmentType;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource\Pages\EditAssessmentType;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource\Pages\ListAssessmentTypes;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\CreateAssessmentType;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\EditAssessmentType;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\ListAssessmentTypes;
 use Rimba\AssessmentMaker\Models\AssessmentType;
 
 class AssessmentTypeResource extends Resource

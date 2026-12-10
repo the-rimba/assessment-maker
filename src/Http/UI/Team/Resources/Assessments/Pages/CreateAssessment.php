@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages;
+namespace Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
 use Rimba\AssessmentMaker\Models\AssessmentType;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
 

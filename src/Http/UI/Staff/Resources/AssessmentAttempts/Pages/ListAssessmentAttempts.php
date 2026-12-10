@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource\Pages;
+namespace Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\Pages;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentAttemptResource;
 
 class ListAssessmentAttempts extends ListRecords
 {

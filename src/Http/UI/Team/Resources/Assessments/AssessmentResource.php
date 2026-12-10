@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rimba\AssessmentMaker\Filament\Resources;
+namespace Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments;
 
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Builder;
@@ -21,9 +21,9 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\CreateAssessment;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\EditAssessment;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\ListAssessments;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\CreateAssessment;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\EditAssessment;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\ListAssessments;
 use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentType;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;

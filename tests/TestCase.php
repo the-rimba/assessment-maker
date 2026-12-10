@@ -18,6 +18,10 @@ use Filament\Schemas\SchemasServiceProvider;
 use Filament\Support\SupportServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Rimba\AssessmentMaker\AssessmentMakerPlugin;
@@ -27,8 +31,25 @@ class TestPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel->default()->id('test')->path('test')->plugin(AssessmentMakerPlugin::make());
+        return $panel->default()->id('team')->path('team')->plugin(AssessmentMakerPlugin::make());
     }
+}
+
+class TestStaffPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel->id('staff')->path('staff')->plugin(AssessmentMakerPlugin::make());
+    }
+}
+
+class TestStaff extends Model
+{
+    protected $table = 'staff';
+
+    protected $guarded = [];
+
+    public $timestamps = false;
 }
 
 abstract class TestCase extends OrchestraTestCase
@@ -40,7 +61,7 @@ abstract class TestCase extends OrchestraTestCase
             SupportServiceProvider::class, ActionsServiceProvider::class, SchemasServiceProvider::class,
             FormsServiceProvider::class, InfolistsServiceProvider::class, NotificationsServiceProvider::class,
             TablesServiceProvider::class, WidgetsServiceProvider::class, FilamentServiceProvider::class,
-            AssessmentMakerServiceProvider::class, TestPanelProvider::class,
+            AssessmentMakerServiceProvider::class, TestPanelProvider::class, TestStaffPanelProvider::class,
         ];
     }
 
@@ -59,7 +80,20 @@ abstract class TestCase extends OrchestraTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Filament::setCurrentPanel(Filament::getPanel('test'));
+        Filament::setCurrentPanel(Filament::getPanel('team'));
+        config()->set('assessment-maker.models.staff', TestStaff::class);
+        Schema::create('staff', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->string('name')->nullable();
+        });
         $this->artisan('migrate', ['--database' => 'testing'])->run();
+        TestStaff::query()->create(['user_id' => 101, 'name' => 'Example staff']);
+        $this->actingAs(new GenericUser(['id' => 101]));
+    }
+
+    protected function useStaffPanel(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('staff'));
     }
 }

@@ -6,9 +6,9 @@ namespace Rimba\AssessmentMaker;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentAttemptResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\AssessmentTypeResource;
 
 class AssessmentMakerPlugin implements Plugin
 {
@@ -24,7 +24,11 @@ class AssessmentMakerPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->resources([AssessmentTypeResource::class, AssessmentResource::class, AssessmentAttemptResource::class]);
+        if ($panel->getId() === 'team') {
+            $panel->resources([AssessmentTypeResource::class, AssessmentResource::class]);
+        } elseif ($panel->getId() === 'staff') {
+            $panel->resources([AssessmentAttemptResource::class]);
+        }
     }
 
     public function boot(Panel $panel): void {}

@@ -11,11 +11,16 @@ class AssessmentAttempt extends Model
 {
     protected $table = 'assessment_maker_assessment_attempts';
 
-    protected $fillable = ['assessment_id', 'participant', 'data', 'schema', 'content', 'passing_mark', 'result', 'score'];
+    protected $fillable = ['assessment_id', 'staff_id', 'participant', 'data', 'schema', 'content', 'passing_mark', 'result', 'score'];
 
     public function assessment(): BelongsTo
     {
         return $this->belongsTo(Assessment::class);
+    }
+
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(config('assessment-maker.models.staff'), 'staff_id');
     }
 
     protected function casts(): array

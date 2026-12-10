@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Rimba\AssessmentMaker\Filament\Resources;
+namespace Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts;
 
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -19,11 +18,13 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource\Pages\CreateAssessmentAttempt;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource\Pages\ListAssessmentAttempts;
+use Illuminate\Database\Eloquent\Builder;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\Pages\CreateAssessmentAttempt;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\Pages\ListAssessmentAttempts;
 use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
+use Rimba\AssessmentMaker\Support\CurrentStaff;
 
 class AssessmentAttemptResource extends Resource
 {
@@ -42,7 +43,6 @@ class AssessmentAttemptResource extends Resource
                     ]) : null);
                 }),
             Hidden::make('assessment_fingerprint'),
-            TextInput::make('participant')->required()->maxLength(255),
             Section::make('Assessment')->schema(function (Get $get): array {
                 $assessment = Assessment::query()->where('is_active', true)->find($get('assessment_id'));
                 if (! $assessment) {
@@ -87,11 +87,15 @@ class AssessmentAttemptResource extends Resource
     {
         return $table->columns([
             TextColumn::make('assessment.name')->label('Assessment')->searchable(),
-            TextColumn::make('participant')->searchable(),
             TextColumn::make('score')->suffix('%')->sortable(),
             IconColumn::make('result')->label('Passed')->boolean(),
             TextColumn::make('created_at')->dateTime()->sortable(),
         ]);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('staff_id', app(CurrentStaff::class)->resolve()->getKey());
     }
 
     public static function getPages(): array

@@ -4,23 +4,120 @@ declare(strict_types=1);
 
 namespace Rimba\AssessmentMaker\Tests\Feature;
 
+use Filament\Facades\Filament;
+use Filament\Panel;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Livewire;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentAttemptResource\Pages\CreateAssessmentAttempt;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\CreateAssessment;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentResource\Pages\EditAssessment;
-use Rimba\AssessmentMaker\Filament\Resources\AssessmentTypeResource\Pages\CreateAssessmentType;
+use Rimba\AssessmentMaker\AssessmentMakerPlugin;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentAttemptResource;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\Pages\CreateAssessmentAttempt;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\CreateAssessment;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\EditAssessment;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\AssessmentTypeResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\CreateAssessmentType;
 use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\AssessmentMaker\Models\AssessmentType;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
+use Rimba\AssessmentMaker\Support\CurrentStaff;
 use Rimba\AssessmentMaker\Tests\TestCase;
+use Rimba\AssessmentMaker\Tests\TestStaff;
+use Rimba\People\Models\Staff;
 
 class AssessmentTest extends TestCase
 {
+    public function test_resources_are_registered_only_in_their_respective_panels(): void
+    {
+        $staffResources = Filament::getPanel('staff')->getResources();
+        $teamResources = Filament::getPanel('team')->getResources();
+        self::assertContains(AssessmentAttemptResource::class, $staffResources);
+        self::assertNotContains(AssessmentResource::class, $staffResources);
+        self::assertNotContains(AssessmentTypeResource::class, $staffResources);
+        self::assertContains(AssessmentResource::class, $teamResources);
+        self::assertContains(AssessmentTypeResource::class, $teamResources);
+        self::assertNotContains(AssessmentAttemptResource::class, $teamResources);
+        $other = Panel::make()->id('admin');
+        AssessmentMakerPlugin::make()->register($other);
+        self::assertSame([], $other->getResources());
+    }
+
+    public function test_staff_only_sees_their_own_attempts_and_cannot_forge_the_subject(): void
+    {
+        $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template(), 'is_active' => true]);
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
+            'passing_mark' => 75, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $other = TestStaff::query()->create(['user_id' => 102, 'name' => 'Other staff']);
+        $common = [
+            'assessment_id' => $assessment->id, 'participant' => 'Name',
+            'data' => ['q1' => 'a', 'q2' => ['a', 'b']], 'schema' => $this->template(),
+            'content' => $this->content(), 'passing_mark' => 75, 'score' => 100, 'result' => true,
+        ];
+        $own = AssessmentAttempt::create([...$common, 'staff_id' => 1]);
+        $otherAttempt = AssessmentAttempt::create([...$common, 'staff_id' => $other->getKey()]);
+        AssessmentAttempt::create($common);
+
+        $this->useStaffPanel();
+        self::assertSame([$own->getKey()], AssessmentAttemptResource::getEloquentQuery()->pluck('id')->all());
+        $prepared = (new TestCreateAssessmentAttempt)->prepare([
+            'assessment_id' => $assessment->id, 'staff_id' => $other->getKey(), 'participant' => 'Forged',
+            'data' => ['q1' => 'a', 'q2' => ['a', 'b']],
+            'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
+                $assessment->schema, $assessment->content, $assessment->passing_mark,
+            ]),
+        ]);
+        self::assertSame(1, $prepared['staff_id']);
+        self::assertSame('Example staff', $prepared['participant']);
+        $this->actingAs(new GenericUser(['id' => 102]));
+        self::assertSame([$otherAttempt->getKey()], AssessmentAttemptResource::getEloquentQuery()->pluck('id')->all());
+    }
+
+    public function test_staff_attempt_execution_rejects_missing_or_ambiguous_staff(): void
+    {
+        $this->useStaffPanel();
+        $this->actingAs(new GenericUser(['id' => 999]));
+        Livewire::test(CreateAssessmentAttempt::class)->assertForbidden();
+        $this->actingAs(new GenericUser(['id' => 101]));
+        TestStaff::query()->create(['user_id' => 101, 'name' => 'Duplicate']);
+        Livewire::test(CreateAssessmentAttempt::class)->assertForbidden();
+    }
+
+    public function test_default_rimba_staff_model_resolves_the_authenticated_user(): void
+    {
+        config()->set('assessment-maker.models.staff', Staff::class);
+        $this->useStaffPanel();
+        $staff = app(CurrentStaff::class)->resolve();
+        self::assertInstanceOf(Staff::class, $staff);
+        self::assertSame(1, $staff->getKey());
+    }
+
+    public function test_staff_migration_preserves_existing_attempts(): void
+    {
+        $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template(), 'is_active' => true]);
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
+            'passing_mark' => 75, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $attempt = AssessmentAttempt::create([
+            'assessment_id' => $assessment->id, 'participant' => 'Legacy',
+            'data' => ['q1' => 'a', 'q2' => ['a', 'b']], 'schema' => $this->template(),
+            'content' => $this->content(), 'passing_mark' => 75, 'score' => 100, 'result' => true,
+        ]);
+        $migration = require dirname(__DIR__, 2).'/database/migrations/2026_01_01_000001_add_staff_id_to_assessment_attempts.php';
+        $migration->down();
+        self::assertFalse(Schema::hasColumn('assessment_maker_assessment_attempts', 'staff_id'));
+        $migration->up();
+        self::assertNull($attempt->fresh()->staff_id);
+        self::assertSame('Legacy', $attempt->fresh()->participant);
+    }
+
     public function test_authoring_and_executing_through_filament(): void
     {
         Livewire::test(CreateAssessmentType::class)
@@ -39,12 +136,16 @@ class AssessmentTest extends TestCase
             ->call('create')->assertHasNoErrors();
         $assessment = Assessment::query()->where('code', 'ASSESSMENT')->firstOrFail();
 
+        $this->useStaffPanel();
         Livewire::test(CreateAssessmentAttempt::class)
-            ->set('data.assessment_id', $assessment->id)->set('data.participant', 'Operator')
+            ->set('data.assessment_id', $assessment->id)
             ->assertSee('Read this first')->assertSee('First question')
             ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b'])
             ->call('create')->assertHasNoErrors();
-        self::assertTrue(AssessmentAttempt::query()->firstOrFail()->result);
+        $attempt = AssessmentAttempt::query()->firstOrFail();
+        self::assertTrue($attempt->result);
+        self::assertSame('Example staff', $attempt->participant);
+        self::assertSame(1, $attempt->staff_id);
     }
 
     private function template(): array
@@ -173,6 +274,7 @@ class AssessmentTest extends TestCase
                 'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
                 'passing_mark' => 75, 'is_active' => true, 'schema' => $template, 'content' => $content,
             ]);
+            $this->useStaffPanel();
             Livewire::test(CreateAssessmentAttempt::class)
                 ->set('data.assessment_id', $assessment->id)
                 ->assertSee('Follow these instructions')
@@ -220,8 +322,9 @@ class AssessmentTest extends TestCase
             'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
             'passing_mark' => 75, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
         ]);
+        $this->useStaffPanel();
         $page = Livewire::test(CreateAssessmentAttempt::class)
-            ->set('data.assessment_id', $assessment->id)->set('data.participant', 'Operator')
+            ->set('data.assessment_id', $assessment->id)
             ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b']);
         $assessment->update(['passing_mark' => 100]);
         $page->call('create')->assertHasErrors(['data.assessment_id']);
