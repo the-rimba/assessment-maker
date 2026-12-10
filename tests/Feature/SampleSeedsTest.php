@@ -43,6 +43,7 @@ class SampleSeedsTest extends TestCase
         }
         foreach ($assessments as $assessment) {
             self::assertSame($typesByCode[$assessment['assessment_type_@code']]['schema'], $assessment['schema']);
+            self::assertSame($typesByCode[$assessment['assessment_type_@code']]['workflow'], $assessment['workflow']);
             $service->validateContent($assessment['schema'], $assessment['content']);
         }
         foreach ($attempts as $attempt) {
@@ -50,6 +51,7 @@ class SampleSeedsTest extends TestCase
             self::assertSame($assessment['schema'], $attempt['schema']);
             self::assertSame($assessment['content'], $attempt['content']);
             self::assertSame($assessment['passing_mark'], $attempt['passing_mark']);
+            self::assertSame($assessment['workflow'], $attempt['workflow']);
             $result = $service->score($attempt['schema'], $attempt['content'], $attempt['data']);
             $percentage = round($result['total'] / $result['max'] * 100, 2);
             self::assertEquals($percentage, $attempt['score']);

@@ -2,6 +2,7 @@
   "assessment_maker_assessments": [
     {
       "assessment_type_@code": "SAMPLE-MULTIPLE-CHOICE",
+      "workflow": "theory_test",
       "code": "SAMPLE-INDUCTION-001",
       "name": "Sample Induction Quiz",
       "passing_mark": 100,
@@ -27,6 +28,7 @@
     },
     {
       "assessment_type_@code": "SAMPLE-MULTIPLE-CHOICE",
+      "workflow": "theory_test",
       "code": "SAMPLE-QUALITY-001",
       "name": "Sample Quality Quiz",
       "passing_mark": 50,
@@ -51,8 +53,9 @@
     },
     {
       "assessment_type_@code": "SAMPLE-SCENARIO",
+      "workflow": "gage_rr",
       "code": "SAMPLE-SCENARIO-001",
-      "name": "Sample Document Scenario",
+      "name": "Sample Gage R&R Knowledge Test",
       "passing_mark": 100,
       "is_active": true,
       "schema": [
@@ -62,16 +65,16 @@
         {"type": "questions", "data": {"name": "questions", "label": "Questions"}}
       ],
       "content": {
-        "scenario": "A fictional team finds two documents with the same title and different revision numbers.",
+        "scenario": "A fictional team is preparing a measurement system study.",
         "instructions": "Choose the best answer for each question.",
         "questions": [
-          {"type": "quiz", "data": {"name": "scenario_q1", "label": "How can the team identify the approved revision?", "options": [
-            {"type": "option", "data": {"key": "verify", "value": "Check the approved document source", "correct": true}},
-            {"type": "option", "data": {"key": "guess", "value": "Choose one at random", "correct": false}}
+          {"type": "quiz", "data": {"name": "scenario_q1", "label": "What should the team check before using a measurement instrument?", "options": [
+            {"type": "option", "data": {"key": "verify", "value": "Its calibration status", "correct": true}},
+            {"type": "option", "data": {"key": "guess", "value": "Its color only", "correct": false}}
           ]}},
-          {"type": "quiz", "data": {"name": "scenario_q2", "label": "Who can clarify an unresolved discrepancy?", "options": [
-            {"type": "option", "data": {"key": "owner", "value": "The document owner or an authorized person", "correct": true}},
-            {"type": "option", "data": {"key": "nobody", "value": "Nobody needs to be consulted", "correct": false}}
+          {"type": "quiz", "data": {"name": "scenario_q2", "label": "What should be done with study observations?", "options": [
+            {"type": "option", "data": {"key": "owner", "value": "Record them accurately", "correct": true}},
+            {"type": "option", "data": {"key": "nobody", "value": "Invent missing results", "correct": false}}
           ]}}
         ]
       }

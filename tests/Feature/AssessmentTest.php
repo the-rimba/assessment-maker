@@ -7,6 +7,8 @@ namespace Rimba\AssessmentMaker\Tests\Feature;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Auth\GenericUser;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Rimba\AssessmentMaker\AssessmentMakerPlugin;
+use Rimba\AssessmentMaker\Enums\AssessmentWorkflow;
 use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentAttemptResource;
 use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\Pages\CreateAssessmentAttempt;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
@@ -70,7 +73,7 @@ class AssessmentTest extends TestCase
             'assessment_id' => $assessment->id, 'staff_id' => $other->getKey(), 'participant' => 'Forged',
             'data' => ['q1' => 'a', 'q2' => ['a', 'b']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                $assessment->schema, $assessment->content, $assessment->passing_mark,
+                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
             ]),
         ]);
         self::assertSame(1, $prepared['staff_id']);
@@ -122,6 +125,7 @@ class AssessmentTest extends TestCase
     {
         Livewire::test(CreateAssessmentType::class)
             ->set('data.code', 'TYPE')->set('data.name', 'Type')
+            ->set('data.workflow', AssessmentWorkflow::TheoryTest->value)
             ->set('data.schema', [
                 'first' => $this->template()[0],
                 'second' => $this->template()[1],
@@ -188,7 +192,7 @@ class AssessmentTest extends TestCase
         $data = (new TestCreateAssessment)->prepare([
             'assessment_type_id' => $type->id, 'code' => 'A1', 'name' => 'Assessment',
             'passing_mark' => 75, 'is_active' => true, 'content' => $this->content(),
-            'template_fingerprint' => app(AssessmentSchemaService::class)->fingerprint($type->schema),
+            'template_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([$type->schema, $type->workflow->value]),
         ]);
         $assessment = Assessment::create($data);
         $changedTemplate = $this->template();
@@ -199,7 +203,7 @@ class AssessmentTest extends TestCase
         $data = (new TestCreateAssessmentAttempt)->prepare([
             'assessment_id' => $assessment->id, 'participant' => 'operator', 'data' => ['q1' => 'a', 'q2' => ['b', 'a']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                $assessment->schema, $assessment->content, $assessment->passing_mark,
+                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
             ]),
         ]);
         $attempt = AssessmentAttempt::create($data);
@@ -210,6 +214,105 @@ class AssessmentTest extends TestCase
         self::assertSame('75.00', $attempt->fresh()->passing_mark);
         self::assertSame('100.00', $attempt->fresh()->score);
         self::assertTrue($attempt->fresh()->result);
+    }
+
+    public function test_theory_and_gage_workflows_are_snapshotted_and_scored(): void
+    {
+        foreach ([AssessmentWorkflow::TheoryTest, AssessmentWorkflow::GageRR] as $workflow) {
+            $type = AssessmentType::create([
+                'code' => $workflow->value, 'name' => $workflow->value, 'workflow' => $workflow,
+                'schema' => $this->template(), 'is_active' => true,
+            ]);
+            $data = (new TestCreateAssessment)->prepare([
+                'assessment_type_id' => $type->id, 'code' => $workflow->value, 'name' => 'Assessment',
+                'passing_mark' => 75, 'is_active' => true, 'content' => $this->content(),
+                'template_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([$type->schema, $type->workflow->value]),
+            ]);
+            $assessment = Assessment::create($data);
+            $type->update(['workflow' => AssessmentWorkflow::LegacyMultipleChoice]);
+            self::assertSame($workflow, $assessment->fresh()->workflow);
+
+            $data = (new TestCreateAssessmentAttempt)->prepare([
+                'assessment_id' => $assessment->id, 'data' => ['q1' => 'a', 'q2' => ['a']],
+                'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
+                    $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
+                ]),
+            ]);
+            $attempt = AssessmentAttempt::create($data);
+            $assessment->update(['workflow' => AssessmentWorkflow::LegacyMultipleChoice]);
+            self::assertSame($workflow, $attempt->fresh()->workflow);
+            self::assertSame('50.00', $attempt->score);
+            self::assertFalse($attempt->result);
+            self::assertSame(1, $attempt->staff_id);
+        }
+    }
+
+    public function test_optional_learning_module_is_linked_and_cleared_on_deletion(): void
+    {
+        $id = (string) Str::uuid();
+        DB::table('kn_learning_modules')->insert(['id' => $id, 'code' => 'MODULE', 'name' => 'Module']);
+        $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'learning_module_id' => $id, 'code' => 'A', 'name' => 'Assessment',
+            'passing_mark' => 75, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        self::assertSame($id, $assessment->learningModule->getKey());
+        DB::table('kn_learning_modules')->where('id', $id)->delete();
+        self::assertNull($assessment->fresh()->learning_module_id);
+
+        $this->expectException(QueryException::class);
+        $assessment->update(['learning_module_id' => (string) Str::uuid()]);
+    }
+
+    public function test_assessment_authoring_rejects_an_unknown_learning_module(): void
+    {
+        $type = AssessmentType::create([
+            'code' => 'T', 'name' => 'Theory', 'workflow' => AssessmentWorkflow::TheoryTest,
+            'schema' => $this->template(), 'is_active' => true,
+        ]);
+        Livewire::test(CreateAssessment::class)
+            ->set('data.assessment_type_id', $type->id)
+            ->set('data.learning_module_id', (string) Str::uuid())
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)
+            ->set('data.content', $this->content())
+            ->call('create')->assertHasErrors(['data.learning_module_id']);
+        self::assertSame(0, Assessment::query()->count());
+    }
+
+    public function test_changed_workflow_is_not_silently_submitted(): void
+    {
+        $type = AssessmentType::create([
+            'code' => 'T', 'name' => 'Theory', 'workflow' => AssessmentWorkflow::TheoryTest,
+            'schema' => $this->template(), 'is_active' => true,
+        ]);
+        $page = Livewire::test(CreateAssessment::class)
+            ->set('data.assessment_type_id', $type->id)
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)
+            ->set('data.content', $this->content());
+        $type->update(['workflow' => AssessmentWorkflow::GageRR]);
+        $page->call('create')->assertHasErrors(['data.assessment_type_id']);
+        self::assertSame(0, Assessment::query()->count());
+    }
+
+    public function test_workflow_migration_preserves_existing_assessments_and_attempts(): void
+    {
+        $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
+        $assessment = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
+            'passing_mark' => 75, 'schema' => $this->template(), 'content' => $this->content(),
+        ]);
+        $attempt = AssessmentAttempt::create([
+            'assessment_id' => $assessment->id, 'participant' => 'Legacy', 'data' => ['q1' => 'a'],
+            'schema' => $this->template(), 'content' => $this->content(), 'passing_mark' => 75, 'score' => 50, 'result' => false,
+        ]);
+        $migration = require dirname(__DIR__, 2).'/database/migrations/2026_01_01_000002_add_workflows_and_learning_modules.php';
+        $migration->down();
+        $migration->up();
+        self::assertSame(AssessmentWorkflow::LegacyMultipleChoice, $type->fresh()->workflow);
+        self::assertSame(AssessmentWorkflow::LegacyMultipleChoice, $assessment->fresh()->workflow);
+        self::assertNull($assessment->fresh()->learning_module_id);
+        self::assertSame(AssessmentWorkflow::LegacyMultipleChoice, $attempt->fresh()->workflow);
+        self::assertSame('50.00', $attempt->fresh()->score);
     }
 
     public function test_score_counts_exact_answers_and_rejects_missing_or_unknown_answers(): void

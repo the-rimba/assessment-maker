@@ -7,12 +7,16 @@ namespace Rimba\AssessmentMaker\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Rimba\AssessmentMaker\Enums\AssessmentWorkflow;
+use Rimba\Knowledge\Models\LearningModule;
 
 class Assessment extends Model
 {
     protected $table = 'assessment_maker_assessments';
 
-    protected $fillable = ['assessment_type_id', 'code', 'name', 'passing_mark', 'is_active', 'schema', 'content'];
+    protected $attributes = ['workflow' => 'legacy_multiple_choice'];
+
+    protected $fillable = ['assessment_type_id', 'learning_module_id', 'workflow', 'code', 'name', 'passing_mark', 'is_active', 'schema', 'content'];
 
     public function assessmentType(): BelongsTo
     {
@@ -24,8 +28,13 @@ class Assessment extends Model
         return $this->hasMany(AssessmentAttempt::class);
     }
 
+    public function learningModule(): BelongsTo
+    {
+        return $this->belongsTo(LearningModule::class);
+    }
+
     protected function casts(): array
     {
-        return ['schema' => 'array', 'content' => 'array', 'is_active' => 'boolean', 'passing_mark' => 'decimal:2'];
+        return ['schema' => 'array', 'content' => 'array', 'is_active' => 'boolean', 'passing_mark' => 'decimal:2', 'workflow' => AssessmentWorkflow::class];
     }
 }

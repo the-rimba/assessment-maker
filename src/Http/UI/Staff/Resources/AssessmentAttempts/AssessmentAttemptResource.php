@@ -39,7 +39,7 @@ class AssessmentAttemptResource extends Resource
                     $assessment = Assessment::query()->where('is_active', true)->find($state);
                     $set('data', []);
                     $set('assessment_fingerprint', $assessment ? app(AssessmentSchemaService::class)->fingerprint([
-                        $assessment->schema, $assessment->content, $assessment->passing_mark,
+                        $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
                     ]) : null);
                 }),
             Hidden::make('assessment_fingerprint'),

@@ -7,6 +7,7 @@ namespace Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -15,6 +16,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use Rimba\AssessmentMaker\Enums\AssessmentWorkflow;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\CreateAssessmentType;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\EditAssessmentType;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\ListAssessmentTypes;
@@ -35,6 +37,7 @@ class AssessmentTypeResource extends Resource
         return $schema->components([
             TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true),
             TextInput::make('name')->required()->maxLength(255),
+            Select::make('workflow')->label('Workflow')->options(AssessmentWorkflow::class)->required(),
             Toggle::make('is_active')->default(true),
             Builder::make('schema')->label('Assessment content fields')->required()->minItems(1)->blocks([
                 Builder\Block::make('text')->label('Text')->schema($fields()),
@@ -53,6 +56,7 @@ class AssessmentTypeResource extends Resource
         return $table->columns([
             TextColumn::make('code')->searchable()->sortable(),
             TextColumn::make('name')->searchable()->sortable(),
+            TextColumn::make('workflow'),
             IconColumn::make('is_active')->boolean(),
         ])->recordActions([EditAction::make()]);
     }

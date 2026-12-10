@@ -6,12 +6,15 @@ namespace Rimba\AssessmentMaker\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Rimba\AssessmentMaker\Enums\AssessmentWorkflow;
 
 class AssessmentType extends Model
 {
     protected $table = 'assessment_maker_assessment_types';
 
-    protected $fillable = ['code', 'name', 'is_active', 'schema'];
+    protected $attributes = ['workflow' => 'legacy_multiple_choice'];
+
+    protected $fillable = ['code', 'name', 'is_active', 'schema', 'workflow'];
 
     public function assessments(): HasMany
     {
@@ -20,6 +23,6 @@ class AssessmentType extends Model
 
     protected function casts(): array
     {
-        return ['schema' => 'array', 'is_active' => 'boolean'];
+        return ['schema' => 'array', 'is_active' => 'boolean', 'workflow' => AssessmentWorkflow::class];
     }
 }

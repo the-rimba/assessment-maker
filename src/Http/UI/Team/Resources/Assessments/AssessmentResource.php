@@ -43,9 +43,12 @@ class AssessmentResource extends Resource
                 ->afterStateUpdated(function (Set $set, $state): void {
                     $type = AssessmentType::query()->where('is_active', true)->find($state);
                     $set('content', []);
-                    $set('template_fingerprint', $type ? app(AssessmentSchemaService::class)->fingerprint($type->schema) : null);
+                    $set('template_fingerprint', $type ? app(AssessmentSchemaService::class)->fingerprint([$type->schema, $type->workflow->value]) : null);
                 }),
             Hidden::make('template_fingerprint'),
+            Select::make('learning_module_id')->label('Learning module')
+                ->relationship('learningModule', 'name')->searchable()->preload()
+                ->exists(table: 'kn_learning_modules', column: 'id'),
             TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true),
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('passing_mark')->numeric()->minValue(0)->maxValue(100)->required()->suffix('%'),

@@ -35,7 +35,7 @@ class CreateAssessmentAttempt extends CreateRecord
             throw ValidationException::withMessages(['data.assessment_id' => 'Select an active assessment.']);
         }
         if (($data['assessment_fingerprint'] ?? null) !== app(AssessmentSchemaService::class)->fingerprint([
-            $assessment->schema, $assessment->content, $assessment->passing_mark,
+            $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
         ])) {
             throw ValidationException::withMessages(['data.assessment_id' => 'The assessment changed. Select it again before continuing.']);
         }
@@ -46,6 +46,7 @@ class CreateAssessmentAttempt extends CreateRecord
             throw ValidationException::withMessages(['data.data' => $exception->getMessage()]);
         }
         $data['schema'] = $assessment->schema;
+        $data['workflow'] = $assessment->workflow;
         $data['content'] = $assessment->content;
         $data['staff_id'] = $staff->getKey();
         $data['participant'] = $staff->name;

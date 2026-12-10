@@ -6,9 +6,9 @@ Register `AssessmentMakerPlugin::make()` in both Filament panels and run the pac
 
 Staff attempts are linked to the single `Rimba\People\Models\Staff` record whose `user_id` matches the authenticated panel user. Users without exactly one linked staff record cannot take or list attempts. A staff profile must have a name, and Staff can list only their own attempts. The staff model can be overridden with `assessment-maker.models.staff`; it must use the existing `staff` table and its `user_id` and `name` columns. The additive migration leaves older attempts unlinked rather than guessing their owner; those attempts, including the sample attempts, are not shown in Staff. Linked staff records cannot be deleted while attempts reference them.
 
-In Team, create an assessment type with an ordered template of text, long text, image, and multiple-choice question fields. Each type must include at least one questions field. Create an assessment using an active type and fill its template; each question needs at least two options and one correct answer.
+In Team, create a Theory Test or Gage R&R assessment type with an ordered template of text, long text, image, and multiple-choice question fields. Each type must include at least one questions field. Create an assessment using an active type and fill its template; each question needs at least two options and one correct answer. Optionally link it to a Knowledge learning module; deleting the module clears the link.
 
-An assessment stores a snapshot of its type's template, so subsequent changes to the type do not change existing assessments. The type cannot be changed after creation. An attempt stores the assessment template, content, passing mark, answers, and score as they were when submitted. A question scores one point only when all and only its correct options are selected.
+An assessment stores a snapshot of its type's template and workflow, so subsequent changes to the type do not change existing assessments. The type cannot be changed after creation. An attempt stores the workflow, assessment template, content, passing mark, answers, and score as they were when submitted. A question scores one point only when all and only its correct options are selected. Existing records are classified as legacy multiple choice rather than guessing their workflow.
 
 If the selected type changes during assessment authoring, or an assessment changes during an attempt, select it again and restart the form.
 
@@ -16,7 +16,7 @@ This package currently supports multiple-choice scoring only. The original Quiz 
 
 ## Sample data
 
-The sample catalogue contains fictional multiple-choice and scenario-based assessment types and assessments. The questions are examples, not approved operational training. Install Assessment Maker in the host, run its migrations, and use the host's `rimba/asas` JSON seeder with the current `*_@code` relation lookup support:
+The sample catalogue contains fictional Theory Test and Gage R&R assessment types and assessments. The Gage R&R example uses multiple-choice questions, not a measurement repeatability calculation. The questions are examples, not approved operational training. Install Assessment Maker in the host, run its migrations, and use the host's `rimba/asas` JSON seeder with the current `*_@code` relation lookup support:
 
 ```powershell
 php artisan rimba:seed-json rimba\assessment-maker\database\seeds\catalogue

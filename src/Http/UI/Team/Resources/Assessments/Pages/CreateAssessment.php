@@ -21,7 +21,7 @@ class CreateAssessment extends CreateRecord
         if (! $type) {
             throw ValidationException::withMessages(['data.assessment_type_id' => 'Select an active assessment type.']);
         }
-        if (($data['template_fingerprint'] ?? null) !== app(AssessmentSchemaService::class)->fingerprint($type->schema)) {
+        if (($data['template_fingerprint'] ?? null) !== app(AssessmentSchemaService::class)->fingerprint([$type->schema, $type->workflow->value])) {
             throw ValidationException::withMessages(['data.assessment_type_id' => 'The assessment type changed. Select it again before continuing.']);
         }
         unset($data['template_fingerprint']);
@@ -31,6 +31,7 @@ class CreateAssessment extends CreateRecord
             throw ValidationException::withMessages(['data.content' => $exception->getMessage()]);
         }
         $data['schema'] = $type->schema;
+        $data['workflow'] = $type->workflow;
 
         return $data;
     }

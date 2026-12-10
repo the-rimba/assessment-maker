@@ -87,6 +87,12 @@ abstract class TestCase extends OrchestraTestCase
             $table->unsignedBigInteger('user_id')->nullable();
             $table->string('name')->nullable();
         });
+        Schema::create('kn_learning_modules', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('code')->unique();
+            $table->string('name');
+            $table->timestamps();
+        });
         $this->artisan('migrate', ['--database' => 'testing'])->run();
         TestStaff::query()->create(['user_id' => 101, 'name' => 'Example staff']);
         $this->actingAs(new GenericUser(['id' => 101]));

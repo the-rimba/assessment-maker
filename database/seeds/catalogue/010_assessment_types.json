@@ -2,7 +2,8 @@
   "assessment_maker_assessment_types": [
     {
       "code": "SAMPLE-MULTIPLE-CHOICE",
-      "name": "Sample Multiple Choice",
+      "name": "Sample Theory Test",
+      "workflow": "theory_test",
       "is_active": true,
       "schema": [
         {"type": "text", "data": {"name": "intro", "label": "Introduction", "required": true}},
@@ -11,7 +12,8 @@
     },
     {
       "code": "SAMPLE-SCENARIO",
-      "name": "Sample Scenario Assessment",
+      "name": "Sample Gage R&R",
+      "workflow": "gage_rr",
       "is_active": true,
       "schema": [
         {"type": "textarea", "data": {"name": "scenario", "label": "Scenario", "required": true}},
