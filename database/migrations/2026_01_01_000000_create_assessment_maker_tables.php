@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('name');
             $table->boolean('is_active')->default(true);
             $table->json('schema');
+            $table->json('metadata');
             $table->timestamps();
         });
 
@@ -28,6 +29,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->json('schema');
             $table->json('content');
+            $table->json('metadata');
             $table->timestamps();
         });
 
@@ -41,6 +43,7 @@ return new class extends Migration
             $table->decimal('passing_mark', 5, 2);
             $table->boolean('result');
             $table->decimal('score', 5, 2);
+            $table->json('metadata');
             $table->timestamps();
             $table->index(['assessment_id', 'participant']);
         });
