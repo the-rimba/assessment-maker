@@ -12,6 +12,15 @@ use Rimba\Knowledge\Models\LearningModule;
 
 class Assessment extends Model
 {
+    protected static function booted(): void
+    {
+        static::updating(function (self $assessment): void {
+            if ($assessment->isDirty('code')) {
+                throw new \RuntimeException('Assessment code is an immutable badge identifier.');
+            }
+        });
+    }
+
     protected $table = 'assessment_maker_assessments';
 
     protected $attributes = ['workflow' => 'legacy_multiple_choice'];

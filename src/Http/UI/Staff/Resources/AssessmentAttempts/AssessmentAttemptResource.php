@@ -48,7 +48,6 @@ class AssessmentAttemptResource extends Resource
                 if (! $assessment) {
                     return [];
                 }
-
                 $fields = [];
                 foreach ($assessment->schema as $field) {
                     $name = $field['data']['name'];

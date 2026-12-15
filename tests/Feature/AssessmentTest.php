@@ -72,7 +72,6 @@ class AssessmentTest extends TestCase
         $own = AssessmentAttempt::create([...$common, 'staff_id' => 1]);
         $otherAttempt = AssessmentAttempt::create([...$common, 'staff_id' => $other->getKey()]);
         AssessmentAttempt::create($common);
-
         $this->useStaffPanel();
         self::assertSame([$own->getKey()], AssessmentAttemptResource::getEloquentQuery()->pluck('id')->all());
         $prepared = (new TestCreateAssessmentAttempt)->prepare([
@@ -143,7 +142,6 @@ class AssessmentTest extends TestCase
             'schema' => $this->template(), 'content' => $this->content(), 'passing_mark' => 75,
             'score' => 50, 'result' => false, 'metadata' => ['legacy' => ['id' => 56, 'source' => 'attempts']],
         ]);
-
         self::assertSame(['legacy' => ['id' => 12, 'source' => 'types']], $type->fresh()->metadata);
         self::assertSame(['legacy' => ['id' => 34, 'source' => 'assessments']], $assessment->fresh()->metadata);
         self::assertSame(['legacy' => ['id' => 56, 'source' => 'attempts']], $attempt->fresh()->metadata);
@@ -169,7 +167,6 @@ class AssessmentTest extends TestCase
         $migration = require dirname(__DIR__, 2).'/database/migrations/2026_01_01_000003_add_assessment_metadata.php';
         $migration->up();
         $migration->down();
-
         self::assertSame(['old' => 123], $type->fresh()->metadata);
         $type->update(['metadata' => null]);
         self::assertNull($type->fresh()->metadata);
@@ -189,14 +186,12 @@ class AssessmentTest extends TestCase
             ])
             ->call('create')->assertHasNoErrors();
         $type = AssessmentType::query()->where('code', 'TYPE')->firstOrFail();
-
         Livewire::test(CreateAssessment::class)
             ->set('data.assessment_type_id', $type->id)
             ->set('data.code', 'ASSESSMENT')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.validity_months', 12)
             ->set('data.content', $this->content())
             ->call('create')->assertHasNoErrors();
         $assessment = Assessment::query()->where('code', 'ASSESSMENT')->firstOrFail();
-
         $this->useStaffPanel();
         Livewire::test(CreateAssessmentAttempt::class)
             ->set('data.assessment_id', $assessment->id)
@@ -263,7 +258,6 @@ class AssessmentTest extends TestCase
         $changedTemplate[0]['data']['label'] = 'Changed';
         $type->update(['schema' => $changedTemplate]);
         self::assertSame($this->template(), $assessment->fresh()->schema);
-
         $data = (new TestCreateAssessmentAttempt)->prepare([
             'assessment_id' => $assessment->id, 'participant' => 'operator', 'data' => ['q1' => 'a', 'q2' => ['b', 'a']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
@@ -272,7 +266,6 @@ class AssessmentTest extends TestCase
         ]);
         $attempt = AssessmentAttempt::create($data);
         $assessment->update(['content' => array_merge($this->content(), ['intro' => 'Changed']), 'passing_mark' => 100]);
-
         self::assertSame($this->template(), $attempt->fresh()->schema);
         self::assertSame($this->content(), $attempt->fresh()->content);
         self::assertSame('75.00', $attempt->fresh()->passing_mark);
@@ -295,7 +288,6 @@ class AssessmentTest extends TestCase
             $assessment = Assessment::create($data);
             $type->update(['workflow' => AssessmentWorkflow::LegacyMultipleChoice]);
             self::assertSame($workflow, $assessment->fresh()->workflow);
-
             $data = (new TestCreateAssessmentAttempt)->prepare([
                 'assessment_id' => $assessment->id, 'data' => ['q1' => 'a', 'q2' => ['a']],
                 'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
@@ -323,7 +315,6 @@ class AssessmentTest extends TestCase
         self::assertSame($id, $assessment->learningModule->getKey());
         DB::table('kn_learning_modules')->where('id', $id)->delete();
         self::assertNull($assessment->fresh()->learning_module_id);
-
         $this->expectException(QueryException::class);
         $assessment->update(['learning_module_id' => (string) Str::uuid()]);
     }
@@ -385,7 +376,6 @@ class AssessmentTest extends TestCase
         $result = $service->score($this->template(), $this->content(), ['q1' => 'a', 'q2' => ['a']]);
         self::assertSame(1, $result['total']);
         self::assertSame(2, $result['max']);
-
         $this->expectException(InvalidArgumentException::class);
         $service->score($this->template(), $this->content(), ['q1' => 'a', 'q2' => ['a', 'unknown']]);
     }
@@ -398,7 +388,6 @@ class AssessmentTest extends TestCase
             'passing_mark' => 75, 'validity_months' => 12, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
         ]);
         $type->update(['schema' => [['type' => 'questions', 'data' => ['name' => 'new', 'label' => 'New']]], 'is_active' => false]);
-
         Livewire::test(EditAssessment::class, ['record' => $assessment->id])
             ->set('data.name', 'Updated')
             ->set('data.content.intro', 'Updated introduction')
@@ -417,7 +406,6 @@ class AssessmentTest extends TestCase
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('unknown field', $exception->getMessage());
         }
-
         $this->expectException(InvalidArgumentException::class);
         $service->validateTemplate([['type' => 'text', 'data' => ['name' => 'intro', 'label' => 'Intro']]]);
     }
@@ -463,7 +451,6 @@ class AssessmentTest extends TestCase
         } catch (ValidationException $exception) {
             self::assertArrayHasKey('data.assessment_type_id', $exception->errors());
         }
-
         $assessment = Assessment::create([
             'assessment_type_id' => $type->id, 'code' => 'OFF', 'name' => 'Inactive',
             'passing_mark' => 75, 'validity_months' => 12, 'is_active' => false, 'schema' => $this->template(), 'content' => $this->content(),
@@ -484,7 +471,6 @@ class AssessmentTest extends TestCase
         $type->update(['schema' => $changedTemplate]);
         $page->call('create')->assertHasErrors(['data.assessment_type_id']);
         self::assertSame(0, Assessment::query()->count());
-
         $assessment = Assessment::create([
             'assessment_type_id' => $type->id, 'code' => 'A', 'name' => 'Assessment',
             'passing_mark' => 75, 'validity_months' => 12, 'is_active' => true, 'schema' => $this->template(), 'content' => $this->content(),
@@ -601,7 +587,6 @@ class AssessmentTest extends TestCase
         self::assertSame([$other->getKey()], StaffBadgeResource::getEloquentQuery()->pluck('staff_id')->all());
     }
 }
-
 class TestCreateAssessment extends CreateAssessment
 {
     public function prepare(array $data): array
@@ -609,7 +594,6 @@ class TestCreateAssessment extends CreateAssessment
         return $this->mutateFormDataBeforeCreate($data);
     }
 }
-
 class TestCreateAssessmentAttempt extends CreateAssessmentAttempt
 {
     public function prepare(array $data): array

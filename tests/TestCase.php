@@ -1,9 +1,6 @@
 <?php
-
 declare(strict_types=1);
-
 namespace Rimba\AssessmentMaker\Tests;
-
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
@@ -26,7 +23,6 @@ use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Rimba\AssessmentMaker\AssessmentMakerPlugin;
 use Rimba\AssessmentMaker\AssessmentMakerServiceProvider;
-
 class TestPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
@@ -34,7 +30,6 @@ class TestPanelProvider extends PanelProvider
         return $panel->default()->id('team')->path('team')->plugin(AssessmentMakerPlugin::make());
     }
 }
-
 class TestStaffPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
@@ -42,16 +37,12 @@ class TestStaffPanelProvider extends PanelProvider
         return $panel->id('staff')->path('staff')->plugin(AssessmentMakerPlugin::make());
     }
 }
-
 class TestStaff extends Model
 {
     protected $table = 'staff';
-
     protected $guarded = [];
-
     public $timestamps = false;
 }
-
 abstract class TestCase extends OrchestraTestCase
 {
     protected function getPackageProviders($app): array
@@ -64,7 +55,6 @@ abstract class TestCase extends OrchestraTestCase
             AssessmentMakerServiceProvider::class, TestPanelProvider::class, TestStaffPanelProvider::class,
         ];
     }
-
     protected function defineEnvironment($app): void
     {
         $app['config']->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
@@ -76,7 +66,6 @@ abstract class TestCase extends OrchestraTestCase
             'foreign_key_constraints' => true,
         ]);
     }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -97,9 +86,20 @@ abstract class TestCase extends OrchestraTestCase
         TestStaff::query()->create(['user_id' => 101, 'name' => 'Example staff']);
         $this->actingAs(new GenericUser(['id' => 101]));
     }
-
     protected function useStaffPanel(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('staff'));
     }
 }
+
+## Dependencies
+array (
+  0 => 'BladeUI\\Heroicons',
+  1 => 'BladeUI\\Icons',
+  2 => 'Livewire\\Livewire',
+  3 => 'Livewire\\LivewireServiceProvider',
+  4 => 'Orchestra\\Testbench',
+  5 => 'Rimba\\Base',
+  6 => 'Rimba\\Knowledge',
+  7 => 'Rimba\\People',
+)

@@ -31,13 +31,11 @@ class SampleSeedsTest extends TestCase
         $assessments = $this->rows($this->seedDirectory('catalogue').'/020_assessments.json', 'assessment_maker_assessments');
         $attempts = $this->rows($this->seedDirectory('attempts').'/010_assessment_attempts.json', 'assessment_maker_assessment_attempts');
         $service = new AssessmentSchemaService;
-
         self::assertCount(2, $types);
         self::assertCount(3, $assessments);
         self::assertCount(4, $attempts);
         $typesByCode = collect($types)->keyBy('code');
         $assessmentsByCode = collect($assessments)->keyBy('code');
-
         foreach ($types as $type) {
             $service->validateTemplate($type['schema']);
         }
@@ -64,16 +62,13 @@ class SampleSeedsTest extends TestCase
         if (! class_exists(JsonSeedThruModel::class)) {
             self::markTestSkipped('Install rimba/asas in the host to run the JSON helper integration test.');
         }
-
         config()->set('bites.model_scan_paths', [dirname(__DIR__, 2).'/src/Models']);
         (new JsonSeedThruModel($this->seedDirectory('catalogue')))->run();
         (new JsonSeedThruModel($this->seedDirectory('catalogue')))->run();
-
         self::assertSame(2, AssessmentType::query()->count());
         self::assertSame(3, Assessment::query()->count());
         self::assertSame(0, AssessmentAttempt::query()->count());
         self::assertSame('SAMPLE-SCENARIO', Assessment::query()->where('code', 'SAMPLE-SCENARIO-001')->sole()->assessmentType->code);
-
         (new JsonSeedThruModel($this->seedDirectory('attempts')))->run();
         self::assertSame(4, AssessmentAttempt::query()->count());
         self::assertSame(2, Assessment::query()->where('code', 'SAMPLE-INDUCTION-001')->sole()->attempts()->count());

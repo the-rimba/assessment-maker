@@ -49,7 +49,7 @@ class AssessmentResource extends Resource
             Select::make('learning_module_id')->label('Learning module')
                 ->relationship('learningModule', 'name')->searchable()->preload()
                 ->exists(table: 'kn_learning_modules', column: 'id'),
-            TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true),
+            TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true)->disabledOn('edit'),
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('passing_mark')->numeric()->minValue(0)->maxValue(100)->required()->suffix('%'),
             TextInput::make('validity_months')->label('Badge validity (months)')->integer()->minValue(1)->required(),

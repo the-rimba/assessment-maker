@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Rimba\AssessmentMaker\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Rimba\AssessmentMaker\Events\StaffBadgeChanged;
 use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\AssessmentMaker\Models\StaffBadge;
 
@@ -26,15 +28,23 @@ class BadgeAwardService
         }
         $issuedAt = CarbonImmutable::instance($attempt->created_at);
         $expiresAt = $issuedAt->addMonthsNoOverflow($months);
-        // Atomic upsert means repeated passes renew the same staff/code badge instead of duplicating it.
-        StaffBadge::query()->upsert([[
-            'staff_id' => $attempt->staff_id,
-            'assessment_code' => $code,
-            'assessment_attempt_id' => $attempt->getKey(),
-            'issued_at' => $issuedAt,
-            'expires_at' => $expiresAt,
-            'created_at' => $issuedAt,
-            'updated_at' => $issuedAt,
-        ]], ['staff_id', 'assessment_code'], ['assessment_attempt_id', 'issued_at', 'expires_at', 'updated_at']);
+        // Serializing by staff prevents an older passing attempt overwriting a newer badge.
+        DB::table('staff')->where('id', $attempt->staff_id)->lockForUpdate()->first();
+        $badge = StaffBadge::query()->where('staff_id', $attempt->staff_id)
+            ->where('assessment_code', $code)->lockForUpdate()->first();
+        if ($badge !== null && $badge->issued_at->greaterThan($issuedAt)) {
+            return;
+        }
+        if ($badge === null) {
+            $badge = new StaffBadge;
+            $badge->staff_id = $attempt->staff_id;
+            $badge->assessment_code = $code;
+        }
+        $badge->assessment_attempt_id = $attempt->getKey();
+        $badge->issued_at = $issuedAt;
+        $badge->expires_at = $expiresAt;
+        $badge->save();
+        // Synchronous dispatch: certificate updates participate in the attempt transaction.
+        StaffBadgeChanged::dispatch($attempt->staff_id, $code);
     }
 }
