@@ -17,6 +17,9 @@ class CreateAssessment extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        if (! filter_var($data['validity_months'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            throw ValidationException::withMessages(['data.validity_months' => 'Enter a positive number of months.']);
+        }
         $type = AssessmentType::query()->where('is_active', true)->find($data['assessment_type_id']);
         if (! $type) {
             throw ValidationException::withMessages(['data.assessment_type_id' => 'Select an active assessment type.']);

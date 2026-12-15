@@ -16,7 +16,7 @@ class Assessment extends Model
 
     protected $attributes = ['workflow' => 'legacy_multiple_choice'];
 
-    protected $fillable = ['assessment_type_id', 'learning_module_id', 'workflow', 'code', 'name', 'passing_mark', 'is_active', 'schema', 'content'];
+    protected $fillable = ['assessment_type_id', 'learning_module_id', 'workflow', 'code', 'name', 'passing_mark', 'validity_months', 'is_active', 'schema', 'content', 'metadata'];
 
     public function assessmentType(): BelongsTo
     {
@@ -35,6 +35,6 @@ class Assessment extends Model
 
     protected function casts(): array
     {
-        return ['schema' => 'array', 'content' => 'array', 'is_active' => 'boolean', 'passing_mark' => 'decimal:2', 'workflow' => AssessmentWorkflow::class];
+        return ['schema' => 'array', 'content' => 'array', 'metadata' => 'array', 'is_active' => 'boolean', 'passing_mark' => 'decimal:2', 'validity_months' => 'integer', 'workflow' => AssessmentWorkflow::class];
     }
 }

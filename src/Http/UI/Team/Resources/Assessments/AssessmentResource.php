@@ -52,6 +52,7 @@ class AssessmentResource extends Resource
             TextInput::make('code')->required()->maxLength(255)->unique(ignoreRecord: true),
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('passing_mark')->numeric()->minValue(0)->maxValue(100)->required()->suffix('%'),
+            TextInput::make('validity_months')->label('Badge validity (months)')->integer()->minValue(1)->required(),
             Toggle::make('is_active')->default(true),
             Section::make('Content')->schema(function (Get $get, ?Assessment $record): array {
                 $type = $record ? null : AssessmentType::query()->where('is_active', true)->find($get('assessment_type_id'));
@@ -99,6 +100,7 @@ class AssessmentResource extends Resource
             TextColumn::make('name')->searchable()->sortable(),
             TextColumn::make('assessmentType.name')->label('Type'),
             TextColumn::make('passing_mark')->suffix('%')->sortable(),
+            TextColumn::make('validity_months')->label('Validity (months)')->sortable(),
             IconColumn::make('is_active')->boolean(),
         ])->recordActions([EditAction::make()]);
     }

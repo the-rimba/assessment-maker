@@ -22,6 +22,9 @@ class EditAssessment extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        if (! filter_var($data['validity_months'] ?? $this->getRecord()->validity_months, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            throw ValidationException::withMessages(['data.validity_months' => 'Enter a positive number of months.']);
+        }
         unset($data['template_fingerprint'], $data['assessment_type_id']);
         try {
             app(AssessmentSchemaService::class)->validateContent($this->getRecord()->schema, $data['content'] ?? []);

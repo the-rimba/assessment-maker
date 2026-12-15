@@ -34,17 +34,17 @@ class AssessmentAttemptResource extends Resource
     {
         return $schema->components([
             Select::make('assessment_id')->label('Assessment')
-                ->options(fn (): array => Assessment::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                ->options(fn (): array => Assessment::query()->where('is_active', true)->whereNotNull('validity_months')->orderBy('name')->pluck('name', 'id')->all())
                 ->required()->live()->afterStateUpdated(function (Set $set, $state): void {
                     $assessment = Assessment::query()->where('is_active', true)->find($state);
                     $set('data', []);
                     $set('assessment_fingerprint', $assessment ? app(AssessmentSchemaService::class)->fingerprint([
-                        $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value,
+                        $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
                     ]) : null);
                 }),
             Hidden::make('assessment_fingerprint'),
             Section::make('Assessment')->schema(function (Get $get): array {
-                $assessment = Assessment::query()->where('is_active', true)->find($get('assessment_id'));
+                $assessment = Assessment::query()->where('is_active', true)->whereNotNull('validity_months')->find($get('assessment_id'));
                 if (! $assessment) {
                     return [];
                 }

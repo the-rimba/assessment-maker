@@ -7,6 +7,7 @@ namespace Rimba\AssessmentMaker;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentAttemptResource;
+use Rimba\AssessmentMaker\Http\UI\Staff\Resources\StaffBadges\StaffBadgeResource;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\AssessmentTypeResource;
 
@@ -27,7 +28,7 @@ class AssessmentMakerPlugin implements Plugin
         if ($panel->getId() === 'team') {
             $panel->resources([AssessmentTypeResource::class, AssessmentResource::class]);
         } elseif ($panel->getId() === 'staff') {
-            $panel->resources([AssessmentAttemptResource::class]);
+            $panel->resources([AssessmentAttemptResource::class, StaffBadgeResource::class]);
         }
     }
 

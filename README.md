@@ -10,6 +10,8 @@ In Team, create a Theory Test or Gage R&R assessment type with an ordered templa
 
 An assessment stores a snapshot of its type's template and workflow, so subsequent changes to the type do not change existing assessments. The type cannot be changed after creation. An attempt stores the workflow, assessment template, content, passing mark, answers, and score as they were when submitted. A question scores one point only when all and only its correct options are selected. Existing records are classified as legacy multiple choice rather than guessing their workflow.
 
+Assessment types, assessments and attempts each accept optional JSON `metadata` for legacy transformation data. Metadata remains in the database if the metadata migration is rolled back.
+
 If the selected type changes during assessment authoring, or an assessment changes during an attempt, select it again and restart the form.
 
 This package currently supports multiple-choice scoring only. The original Quiz classes and database tables are not retained; use a fresh database for this development version.

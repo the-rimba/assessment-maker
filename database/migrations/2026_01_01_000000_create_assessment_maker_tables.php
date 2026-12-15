@@ -26,6 +26,7 @@ return new class extends Migration
             $table->string('code')->unique();
             $table->string('name');
             $table->decimal('passing_mark', 5, 2);
+            $table->unsignedInteger('validity_months')->nullable();
             $table->boolean('is_active')->default(true);
             $table->json('schema');
             $table->json('content');
@@ -41,16 +42,30 @@ return new class extends Migration
             $table->json('schema');
             $table->json('content');
             $table->decimal('passing_mark', 5, 2);
+            $table->unsignedInteger('validity_months')->nullable();
             $table->boolean('result');
             $table->decimal('score', 5, 2);
             $table->json('metadata');
             $table->timestamps();
             $table->index(['assessment_id', 'participant']);
         });
+        Schema::create('assessment_maker_staff_badges', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('staff_id')->index();
+            $table->string('assessment_code');
+            $table->foreignId('assessment_attempt_id')->nullable()
+                ->constrained('assessment_maker_assessment_attempts')->nullOnDelete();
+            $table->timestamp('issued_at');
+            $table->timestamp('expires_at');
+            $table->timestamps();
+            $table->unique(['staff_id', 'assessment_code'], 'assessment_staff_badge_unique');
+            $table->index('expires_at');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('assessment_maker_staff_badges');
         Schema::dropIfExists('assessment_maker_assessment_attempts');
         Schema::dropIfExists('assessment_maker_assessments');
         Schema::dropIfExists('assessment_maker_assessment_types');

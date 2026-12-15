@@ -14,7 +14,7 @@ class AssessmentType extends Model
 
     protected $attributes = ['workflow' => 'legacy_multiple_choice'];
 
-    protected $fillable = ['code', 'name', 'is_active', 'schema', 'workflow'];
+    protected $fillable = ['code', 'name', 'is_active', 'schema', 'workflow', 'metadata'];
 
     public function assessments(): HasMany
     {
@@ -23,6 +23,6 @@ class AssessmentType extends Model
 
     protected function casts(): array
     {
-        return ['schema' => 'array', 'is_active' => 'boolean', 'workflow' => AssessmentWorkflow::class];
+        return ['schema' => 'array', 'metadata' => 'array', 'is_active' => 'boolean', 'workflow' => AssessmentWorkflow::class];
     }
 }
