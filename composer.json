@@ -9,7 +9,7 @@
         "illuminate/database": "^12.0 || ^13.0",
         "illuminate/support": "^12.0 || ^13.0",
         "rimba/janji": "^1.3",
-        "rimba/knowledge": "^1.1 || dev-main",
+        "rimba/knowledge": "^1.3",
         "rimba/orang": "^1.3",
         "rimba/sifat": "^1.3"
     },
@@ -17,23 +17,6 @@
         "orchestra/testbench": "^10.0 || ^11.0",
         "rimba/picture-database": "dev-main"
     },
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../knowledge",
-            "options": {
-                "symlink": true
-            }
-        },
-        {
-            "type": "path",
-            "url": "../*",
-            "canonical": false,
-            "options": {
-                "symlink": true
-            }
-        }
-    ],
     "autoload": {
         "psr-4": {
             "Rimba\\AssessmentMaker\\": "src/"
