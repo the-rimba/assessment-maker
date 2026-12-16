@@ -6,7 +6,6 @@ namespace Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments;
 
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Builder;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -27,6 +26,7 @@ use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\ListAssessmen
 use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentType;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
+use Rimba\MediaLibrary\Filament\Forms\MediaPicker;
 
 class AssessmentResource extends Resource
 {
@@ -64,7 +64,7 @@ class AssessmentResource extends Resource
                     $component = match ($field['type']) {
                         'text' => TextInput::make($name),
                         'textarea' => Textarea::make($name),
-                        'image' => FileUpload::make($name)->image()->disk('public')->directory('assessments')->visibility('public'),
+                        'image' => MediaPicker::make($name)->kinds(['image']),
                         'questions' => self::questionsBuilder($name),
                     };
 
@@ -81,7 +81,7 @@ class AssessmentResource extends Resource
                 Hidden::make('name')->default(fn (): string => 'q'.Str::ulid()),
                 TextInput::make('label')->label('Question')->required(),
                 Textarea::make('description'),
-                FileUpload::make('image')->image()->disk('public')->directory('assessments')->visibility('public'),
+                MediaPicker::make('image')->kinds(['image']),
                 Builder::make('options')->required()->minItems(2)->blocks([
                     Builder\Block::make('option')->schema([
                         Hidden::make('key')->default(fn (): string => 'a'.Str::ulid()),

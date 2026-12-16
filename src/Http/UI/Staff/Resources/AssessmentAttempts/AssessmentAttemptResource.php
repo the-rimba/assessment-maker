@@ -8,7 +8,6 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
-use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -25,6 +24,7 @@ use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
 use Rimba\AssessmentMaker\Support\CurrentStaff;
+use Rimba\MediaLibrary\Filament\Infolists\MediaEntry;
 
 class AssessmentAttemptResource extends Resource
 {
@@ -53,14 +53,14 @@ class AssessmentAttemptResource extends Resource
                     $name = $field['data']['name'];
                     $value = $assessment->content[$name] ?? null;
                     if ($field['type'] === 'image' && $value) {
-                        $fields[] = ImageEntry::make('content_'.$name)->label($field['data']['label'])->disk('public')->state($value);
+                        $fields[] = MediaEntry::make('content_'.$name)->label($field['data']['label'])->kinds(['image'])->state($value);
                     } elseif (in_array($field['type'], ['text', 'textarea'], true) && $value !== null) {
                         $fields[] = TextEntry::make('content_'.$name)->label($field['data']['label'])->state($value);
                     } elseif ($field['type'] === 'questions') {
                         foreach ($value as $block) {
                             $question = $block['data'];
                             if (! empty($question['image'])) {
-                                $fields[] = ImageEntry::make('image_'.$question['name'])->hiddenLabel()->disk('public')->state($question['image']);
+                                $fields[] = MediaEntry::make('image_'.$question['name'])->hiddenLabel()->kinds(['image'])->state($question['image']);
                             }
                             $options = [];
                             $correctCount = 0;

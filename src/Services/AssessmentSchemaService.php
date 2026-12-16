@@ -44,7 +44,7 @@ class AssessmentSchemaService
 
     public function score(array $schema, array $content, array $answers): array
     {
-        $questions = $this->questions($schema, $content);
+        $questions = $this->questions($schema, $content, false);
         if (array_diff(array_keys($answers), array_keys($questions)) !== []) {
             throw new InvalidArgumentException('Answers contain an unknown question.');
         }
@@ -72,7 +72,7 @@ class AssessmentSchemaService
         return ['total' => $total, 'max' => count($questions), 'results' => $results];
     }
 
-    private function questions(array $schema, array $content): array
+    private function questions(array $schema, array $content, bool $validateMedia = true): array
     {
         $this->validateTemplate($schema);
         $questions = [];
@@ -83,11 +83,21 @@ class AssessmentSchemaService
             $fields[] = $name;
             $value = $content[$name] ?? null;
             if ($field['type'] !== 'questions') {
-                if ($value !== null && ! is_string($value)) {
-                    throw new InvalidArgumentException("Field {$name} must contain text.");
-                }
-                if (($data['required'] ?? false) && (! is_string($value) || trim($value) === '')) {
-                    throw new InvalidArgumentException("Field {$name} is required.");
+                if ($field['type'] === 'image') {
+                    if ($value !== null && $value !== '') {
+                        if ($validateMedia) {
+                            app(AssessmentMediaResolver::class)->validateImage($value);
+                        }
+                    } elseif ($data['required'] ?? false) {
+                        throw new InvalidArgumentException("Field {$name} is required.");
+                    }
+                } else {
+                    if ($value !== null && ! is_string($value)) {
+                        throw new InvalidArgumentException("Field {$name} must contain text.");
+                    }
+                    if (($data['required'] ?? false) && (! is_string($value) || trim($value) === '')) {
+                        throw new InvalidArgumentException("Field {$name} is required.");
+                    }
                 }
 
                 continue;
@@ -106,6 +116,9 @@ class AssessmentSchemaService
                 }
                 if (! is_string($question['label'] ?? null) || trim($question['label']) === '') {
                     throw new InvalidArgumentException("Question {$key} must have a label.");
+                }
+                if ($validateMedia && ($question['image'] ?? null) !== null && ($question['image'] ?? null) !== '') {
+                    app(AssessmentMediaResolver::class)->validateImage($question['image']);
                 }
                 if (! is_array($question['options'] ?? null) || count($question['options']) < 2) {
                     throw new InvalidArgumentException("Question {$key} must have at least two options.");

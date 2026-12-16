@@ -21,6 +21,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
+use Rimba\MediaLibrary\MediaLibraryServiceProvider;
 use Rimba\AssessmentMaker\AssessmentMakerPlugin;
 use Rimba\AssessmentMaker\AssessmentMakerServiceProvider;
 class TestPanelProvider extends PanelProvider
@@ -52,7 +53,7 @@ abstract class TestCase extends OrchestraTestCase
             SupportServiceProvider::class, ActionsServiceProvider::class, SchemasServiceProvider::class,
             FormsServiceProvider::class, InfolistsServiceProvider::class, NotificationsServiceProvider::class,
             TablesServiceProvider::class, WidgetsServiceProvider::class, FilamentServiceProvider::class,
-            AssessmentMakerServiceProvider::class, TestPanelProvider::class, TestStaffPanelProvider::class,
+            AssessmentMakerServiceProvider::class, MediaLibraryServiceProvider::class, TestPanelProvider::class, TestStaffPanelProvider::class,
         ];
     }
     protected function defineEnvironment($app): void
@@ -103,3 +104,4 @@ array (
   6 => 'Rimba\\Knowledge',
   7 => 'Rimba\\People',
 )
+

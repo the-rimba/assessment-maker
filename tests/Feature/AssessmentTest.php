@@ -35,6 +35,7 @@ use Rimba\AssessmentMaker\Services\BadgeAwardService;
 use Rimba\AssessmentMaker\Support\CurrentStaff;
 use Rimba\AssessmentMaker\Tests\TestCase;
 use Rimba\AssessmentMaker\Tests\TestStaff;
+use Rimba\MediaLibrary\Models\Media;
 use Rimba\People\Models\Staff;
 
 class AssessmentTest extends TestCase
@@ -415,14 +416,18 @@ class AssessmentTest extends TestCase
         $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'assessment-maker-'.Str::random(20);
         $disk = Storage::build(['driver' => 'local', 'root' => $root, 'url' => '/storage']);
         Storage::set('public', $disk);
-        $disk->put('assessments/example.png', 'image');
+        $disk->put('media/example.png', 'image');
+        $media = Media::query()->create([
+            'caption' => 'Example illustration', 'disk' => 'public',
+            'path' => 'media/example.png', 'mime_type' => 'image/png',
+        ]);
         try {
             $template = $this->template();
             array_splice($template, 1, 0, [
                 ['type' => 'textarea', 'data' => ['name' => 'instructions', 'label' => 'Instructions', 'required' => true]],
                 ['type' => 'image', 'data' => ['name' => 'illustration', 'label' => 'Illustration', 'required' => true]],
             ]);
-            $content = array_merge($this->content(), ['instructions' => 'Follow these instructions', 'illustration' => 'assessments/example.png']);
+            $content = array_merge($this->content(), ['instructions' => 'Follow these instructions', 'illustration' => (string) $media->getKey()]);
             app(AssessmentSchemaService::class)->validateContent($template, $content);
             $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $template, 'is_active' => true]);
             $assessment = Assessment::create([
@@ -434,10 +439,10 @@ class AssessmentTest extends TestCase
                 ->set('data.assessment_id', $assessment->id)
                 ->assertSee('Follow these instructions')
                 ->assertSee('Illustration')
-                ->assertSee('assessments/example.png', false);
+                ->assertSee('media/example.png', false);
         } finally {
-            $disk->delete('assessments/example.png');
-            $disk->deleteDirectory('assessments');
+            $disk->delete('media/example.png');
+            $disk->deleteDirectory('media');
             rmdir($root);
         }
     }
