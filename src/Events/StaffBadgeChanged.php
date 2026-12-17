@@ -10,5 +10,5 @@ final readonly class StaffBadgeChanged
 {
     use Dispatchable;
 
-    public function __construct(public int $staffId, public string $assessmentCode) {}
+    public function __construct(public int $staffId, public int $badgeId) {}
 }

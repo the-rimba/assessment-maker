@@ -26,9 +26,11 @@ use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\CreateAssessm
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\Pages\EditAssessment;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\AssessmentTypeResource;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\Pages\CreateAssessmentType;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Badges\BadgeResource;
 use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\AssessmentMaker\Models\AssessmentType;
+use Rimba\AssessmentMaker\Models\Badge;
 use Rimba\AssessmentMaker\Models\StaffBadge;
 use Rimba\AssessmentMaker\Services\AssessmentSchemaService;
 use Rimba\AssessmentMaker\Services\BadgeAwardService;
@@ -49,6 +51,7 @@ class AssessmentTest extends TestCase
         self::assertNotContains(AssessmentResource::class, $staffResources);
         self::assertNotContains(AssessmentTypeResource::class, $staffResources);
         self::assertContains(AssessmentResource::class, $teamResources);
+        self::assertContains(BadgeResource::class, $teamResources);
         self::assertContains(AssessmentTypeResource::class, $teamResources);
         self::assertNotContains(AssessmentAttemptResource::class, $teamResources);
         self::assertNotContains(StaffBadgeResource::class, $teamResources);
@@ -79,7 +82,7 @@ class AssessmentTest extends TestCase
             'assessment_id' => $assessment->id, 'staff_id' => $other->getKey(), 'participant' => 'Forged',
             'data' => ['q1' => 'a', 'q2' => ['a', 'b']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
+                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->badge_id, $assessment->badge?->validity_months, $assessment->code,
             ]),
         ]);
         self::assertSame(1, $prepared['staff_id']);
@@ -187,9 +190,10 @@ class AssessmentTest extends TestCase
             ])
             ->call('create')->assertHasNoErrors();
         $type = AssessmentType::query()->where('code', 'TYPE')->firstOrFail();
+        $definition = Badge::create(['code' => 'ASSESSMENT', 'name' => 'Assessment badge', 'validity_months' => 12, 'is_active' => true]);
         Livewire::test(CreateAssessment::class)
             ->set('data.assessment_type_id', $type->id)
-            ->set('data.code', 'ASSESSMENT')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.validity_months', 12)
+            ->set('data.code', 'ASSESSMENT')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.badge_id', $definition->id)
             ->set('data.content', $this->content())
             ->call('create')->assertHasNoErrors();
         $assessment = Assessment::query()->where('code', 'ASSESSMENT')->firstOrFail();
@@ -206,7 +210,7 @@ class AssessmentTest extends TestCase
         self::assertSame([], $attempt->metadata);
         self::assertSame(12, $attempt->validity_months);
         $badge = StaffBadge::query()->sole();
-        self::assertSame('ASSESSMENT', $badge->assessment_code);
+        self::assertSame($definition->id, $badge->badge_id);
         self::assertSame($attempt->getKey(), $badge->assessment_attempt_id);
         self::assertSame(1, $badge->staff_id);
         self::assertSame($badge->issued_at->addMonthsNoOverflow(12)->timestamp, $badge->expires_at->timestamp);
@@ -262,7 +266,7 @@ class AssessmentTest extends TestCase
         $data = (new TestCreateAssessmentAttempt)->prepare([
             'assessment_id' => $assessment->id, 'participant' => 'operator', 'data' => ['q1' => 'a', 'q2' => ['b', 'a']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
+                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->badge_id, $assessment->badge?->validity_months, $assessment->code,
             ]),
         ]);
         $attempt = AssessmentAttempt::create($data);
@@ -292,7 +296,7 @@ class AssessmentTest extends TestCase
             $data = (new TestCreateAssessmentAttempt)->prepare([
                 'assessment_id' => $assessment->id, 'data' => ['q1' => 'a', 'q2' => ['a']],
                 'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                    $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
+                    $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->badge_id, $assessment->badge?->validity_months, $assessment->code,
                 ]),
             ]);
             $attempt = AssessmentAttempt::create($data);
@@ -329,7 +333,7 @@ class AssessmentTest extends TestCase
         Livewire::test(CreateAssessment::class)
             ->set('data.assessment_type_id', $type->id)
             ->set('data.learning_module_id', (string) Str::uuid())
-            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.validity_months', 12)
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.badge_id', null)
             ->set('data.content', $this->content())
             ->call('create')->assertHasErrors(['data.learning_module_id']);
         self::assertSame(0, Assessment::query()->count());
@@ -343,7 +347,7 @@ class AssessmentTest extends TestCase
         ]);
         $page = Livewire::test(CreateAssessment::class)
             ->set('data.assessment_type_id', $type->id)
-            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.validity_months', 12)
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.badge_id', null)
             ->set('data.content', $this->content());
         $type->update(['workflow' => AssessmentWorkflow::GageRR]);
         $page->call('create')->assertHasErrors(['data.assessment_type_id']);
@@ -469,7 +473,7 @@ class AssessmentTest extends TestCase
         $type = AssessmentType::create(['code' => 'QUIZ', 'name' => 'Quiz', 'schema' => $this->template(), 'is_active' => true]);
         $page = Livewire::test(CreateAssessment::class)
             ->set('data.assessment_type_id', $type->id)
-            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.validity_months', 12)
+            ->set('data.code', 'A')->set('data.name', 'Assessment')->set('data.passing_mark', 75)->set('data.badge_id', null)
             ->set('data.content', $this->content());
         $changedTemplate = $this->template();
         $changedTemplate[0]['data']['label'] = 'Changed';
@@ -501,7 +505,7 @@ class AssessmentTest extends TestCase
             'assessment_id' => $assessment->id, 'metadata' => ['forged' => true],
             'data' => ['q1' => 'a', 'q2' => ['a', 'b']],
             'assessment_fingerprint' => app(AssessmentSchemaService::class)->fingerprint([
-                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
+                $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->badge_id, $assessment->badge?->validity_months, $assessment->code,
             ]),
         ]);
         self::assertSame([], $prepared['metadata']);
@@ -514,9 +518,10 @@ class AssessmentTest extends TestCase
     public function test_badge_awarded_only_after_pass_and_renewed_on_next_pass(): void
     {
         $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
+        $definition = Badge::create(['code' => 'CERT', 'name' => 'Credential', 'validity_months' => 1, 'is_active' => true]);
         $assessment = Assessment::create([
             'assessment_type_id' => $type->id, 'code' => 'CERT', 'name' => 'Cert',
-            'passing_mark' => 75, 'validity_months' => 1, 'is_active' => true,
+            'passing_mark' => 75, 'badge_id' => $definition->id, 'validity_months' => 1, 'is_active' => true,
             'schema' => $this->template(), 'content' => $this->content(),
         ]);
         $this->useStaffPanel();
@@ -531,7 +536,8 @@ class AssessmentTest extends TestCase
             ->call('create')->assertHasNoErrors();
         $badge = StaffBadge::query()->sole();
         $firstAttempt = $badge->assessment_attempt_id;
-        self::assertSame('CERT', $badge->assessment_code);
+        self::assertSame($definition->id, $badge->badge_id);
+        self::assertSame(1, $badge->events()->where('event_type', 'awarded')->count());
         self::assertSame($badge->issued_at->addMonthsNoOverflow(1)->timestamp, $badge->expires_at->timestamp);
         Livewire::test(CreateAssessmentAttempt::class)
             ->set('data.assessment_id', $assessment->id)
@@ -540,30 +546,66 @@ class AssessmentTest extends TestCase
         self::assertSame(1, StaffBadge::query()->count());
         self::assertNotSame($firstAttempt, $badge->fresh()->assessment_attempt_id);
         self::assertSame(3, AssessmentAttempt::query()->count());
+        self::assertSame(1, $badge->events()->where('event_type', 'renewed')->count());
     }
 
-    public function test_validity_must_be_configured_and_is_snapshotted_for_award(): void
+    public function test_multiple_assessments_award_one_badge_idempotently_and_never_shorten_expiry(): void
+    {
+        $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
+        $definition = Badge::create(['code' => 'SAFETY', 'name' => 'Safety', 'validity_months' => 12, 'is_active' => true]);
+        foreach (['THEORY', 'PRACTICAL'] as $code) {
+            $assessment = Assessment::create([
+                'assessment_type_id' => $type->id, 'code' => $code, 'name' => $code,
+                'passing_mark' => 75, 'badge_id' => $definition->id,
+                'schema' => $this->template(), 'content' => $this->content(),
+            ]);
+            $attempt = AssessmentAttempt::create([
+                'assessment_id' => $assessment->id, 'badge_id' => $definition->id,
+                'staff_id' => 1, 'participant' => 'Example staff', 'data' => ['q1' => 'a'],
+                'schema' => $this->template(), 'content' => $this->content(),
+                'passing_mark' => 75, 'score' => 100, 'validity_months' => 12, 'result' => true,
+            ]);
+            app(BadgeAwardService::class)->award($attempt);
+            app(BadgeAwardService::class)->award($attempt);
+        }
+        self::assertSame(1, StaffBadge::count());
+        $staffBadge = StaffBadge::query()->sole();
+        self::assertSame($definition->id, $staffBadge->badge_id);
+        self::assertSame(2, $staffBadge->events()->count());
+        self::assertSame(1, $staffBadge->events()->where('event_type', 'renewed')->count());
+        self::assertTrue($staffBadge->expires_at->greaterThanOrEqualTo($staffBadge->issued_at));
+    }
+
+    public function test_optional_badge_and_badge_validity_snapshot(): void
     {
         $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
         $assessment = Assessment::create([
             'assessment_type_id' => $type->id, 'code' => 'CERT', 'name' => 'Cert',
-            'passing_mark' => 75, 'validity_months' => null, 'is_active' => true,
+            'passing_mark' => 75, 'is_active' => true,
             'schema' => $this->template(), 'content' => $this->content(),
         ]);
         $this->useStaffPanel();
         Livewire::test(CreateAssessmentAttempt::class)
             ->set('data.assessment_id', $assessment->id)
             ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b'])
-            ->call('create')->assertHasErrors();
-        self::assertSame(0, AssessmentAttempt::query()->count());
-        $assessment->update(['validity_months' => 2]);
+            ->call('create')->assertHasNoErrors();
+        self::assertSame(0, StaffBadge::count());
+        self::assertNull(AssessmentAttempt::query()->sole()->badge_id);
+        $definition = Badge::create(['code' => 'CERT', 'name' => 'Credential', 'validity_months' => 2, 'is_active' => true]);
+        // Attempt snapshots remain independent even if a future assessment awards a different badge.
+        $second = Assessment::create([
+            'assessment_type_id' => $type->id, 'code' => 'CERT-NEW', 'name' => 'Credential assessment',
+            'passing_mark' => 75, 'badge_id' => $definition->id, 'is_active' => true,
+            'schema' => $this->template(), 'content' => $this->content(),
+        ]);
         Livewire::test(CreateAssessmentAttempt::class)
-            ->set('data.assessment_id', $assessment->id)
+            ->set('data.assessment_id', $second->id)
             ->set('data.data.q1', 'a')->set('data.data.q2', ['a', 'b'])
             ->call('create')->assertHasNoErrors();
-        $attempt = AssessmentAttempt::query()->sole();
+        $attempt = AssessmentAttempt::query()->where('assessment_id', $second->id)->sole();
+        self::assertSame($definition->id, $attempt->badge_id);
         self::assertSame(2, $attempt->validity_months);
-        $assessment->update(['validity_months' => 8]);
+        $definition->update(['validity_months' => 8]);
         self::assertSame(2, $attempt->fresh()->validity_months);
         $badge = StaffBadge::query()->sole();
         self::assertSame($badge->issued_at->addMonthsNoOverflow(2)->timestamp, $badge->expires_at->timestamp);
@@ -572,15 +614,16 @@ class AssessmentTest extends TestCase
     public function test_staff_only_sees_own_badges(): void
     {
         $type = AssessmentType::create(['code' => 'T', 'name' => 'Type', 'schema' => $this->template()]);
+        $definition = Badge::create(['code' => 'CERT', 'name' => 'Credential', 'validity_months' => 6, 'is_active' => true]);
         $assessment = Assessment::create([
             'assessment_type_id' => $type->id, 'code' => 'CERT', 'name' => 'Cert',
-            'passing_mark' => 75, 'validity_months' => 6,
+            'passing_mark' => 75, 'badge_id' => $definition->id, 'validity_months' => 6,
             'schema' => $this->template(), 'content' => $this->content(),
         ]);
         $other = TestStaff::query()->create(['user_id' => 102, 'name' => 'Other staff']);
         foreach ([1, $other->getKey()] as $staffId) {
             $attempt = AssessmentAttempt::create([
-                'assessment_id' => $assessment->id, 'staff_id' => $staffId, 'participant' => 'User',
+                'assessment_id' => $assessment->id, 'badge_id' => $definition->id, 'staff_id' => $staffId, 'participant' => 'User',
                 'data' => ['q1' => 'a'], 'schema' => $this->template(), 'content' => $this->content(),
                 'passing_mark' => 75, 'validity_months' => 6, 'score' => 100, 'result' => true,
             ]);

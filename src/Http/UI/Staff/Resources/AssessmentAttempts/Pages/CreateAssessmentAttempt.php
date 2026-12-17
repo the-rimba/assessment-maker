@@ -37,11 +37,11 @@ class CreateAssessmentAttempt extends CreateRecord
         if (! $assessment) {
             throw ValidationException::withMessages(['data.assessment_id' => 'Select an active assessment.']);
         }
-        if (! is_int($assessment->validity_months) || $assessment->validity_months < 1) {
-            throw ValidationException::withMessages(['data.assessment_id' => 'Assessment badge validity must be configured.']);
+        if ($assessment->badge_id !== null && (! $assessment->badge?->is_active || $assessment->badge?->validity_months < 1)) {
+            throw ValidationException::withMessages(['data.assessment_id' => 'The selected badge is unavailable.']);
         }
         if (($data['assessment_fingerprint'] ?? null) !== app(AssessmentSchemaService::class)->fingerprint([
-            $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->validity_months, $assessment->code,
+            $assessment->schema, $assessment->content, $assessment->passing_mark, $assessment->workflow->value, $assessment->badge_id, $assessment->badge?->validity_months, $assessment->code,
         ])) {
             throw ValidationException::withMessages(['data.assessment_id' => 'The assessment changed. Select it again before continuing.']);
         }
@@ -57,7 +57,8 @@ class CreateAssessmentAttempt extends CreateRecord
         $data['staff_id'] = $staff->getKey();
         $data['participant'] = $staff->name;
         $data['passing_mark'] = $assessment->passing_mark;
-        $data['validity_months'] = $assessment->validity_months;
+        $data['validity_months'] = $assessment->badge?->validity_months;
+        $data['badge_id'] = $assessment->badge_id;
         // Never trust browser-supplied metadata; take a null-safe snapshot of the assessment's metadata.
         $data['metadata'] = is_array($assessment->metadata) ? $assessment->metadata : [];
         $data['score'] = round($result['total'] / $result['max'] * 100, 2);

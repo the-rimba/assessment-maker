@@ -15,7 +15,12 @@ class AssessmentAttempt extends Model
 
     protected $attributes = ['workflow' => 'legacy_multiple_choice', 'metadata' => '[]'];
 
-    protected $fillable = ['assessment_id', 'staff_id', 'participant', 'data', 'schema', 'content', 'passing_mark', 'validity_months', 'result', 'score', 'workflow', 'metadata'];
+    protected $fillable = ['assessment_id', 'badge_id', 'staff_id', 'participant', 'data', 'schema', 'content', 'passing_mark', 'validity_months', 'result', 'score', 'workflow', 'metadata'];
+
+    public function badge(): BelongsTo
+    {
+        return $this->belongsTo(Badge::class);
+    }
 
     public function assessment(): BelongsTo
     {

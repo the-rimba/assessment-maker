@@ -16,7 +16,7 @@ class Assessment extends Model
     {
         static::updating(function (self $assessment): void {
             if ($assessment->isDirty('code')) {
-                throw new \RuntimeException('Assessment code is an immutable badge identifier.');
+                throw new \RuntimeException('Assessment codes are immutable historical identifiers.');
             }
         });
     }
@@ -25,11 +25,16 @@ class Assessment extends Model
 
     protected $attributes = ['workflow' => 'legacy_multiple_choice'];
 
-    protected $fillable = ['assessment_type_id', 'learning_module_id', 'workflow', 'code', 'name', 'passing_mark', 'validity_months', 'is_active', 'schema', 'content', 'metadata'];
+    protected $fillable = ['assessment_type_id', 'learning_module_id', 'workflow', 'code', 'name', 'passing_mark', 'validity_months', 'badge_id', 'is_active', 'schema', 'content', 'metadata'];
 
     public function assessmentType(): BelongsTo
     {
         return $this->belongsTo(AssessmentType::class);
+    }
+
+    public function badge(): BelongsTo
+    {
+        return $this->belongsTo(Badge::class);
     }
 
     public function attempts(): HasMany

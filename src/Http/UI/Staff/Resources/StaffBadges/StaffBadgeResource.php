@@ -34,7 +34,8 @@ class StaffBadgeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('assessment_code')->label('Badge')->searchable(),
+            TextColumn::make('badge.name')->label('Badge')->searchable(),
+            TextColumn::make('badge.code')->label('Code')->searchable(),
             TextColumn::make('issued_at')->dateTime()->sortable(),
             TextColumn::make('expires_at')->dateTime()->sortable(),
         ])->defaultSort('issued_at', 'desc');

@@ -10,6 +10,7 @@ use Rimba\AssessmentMaker\Http\UI\Staff\Resources\AssessmentAttempts\AssessmentA
 use Rimba\AssessmentMaker\Http\UI\Staff\Resources\StaffBadges\StaffBadgeResource;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\Assessments\AssessmentResource;
 use Rimba\AssessmentMaker\Http\UI\Team\Resources\AssessmentTypes\AssessmentTypeResource;
+use Rimba\AssessmentMaker\Http\UI\Team\Resources\Badges\BadgeResource;
 
 class AssessmentMakerPlugin implements Plugin
 {
@@ -26,7 +27,7 @@ class AssessmentMakerPlugin implements Plugin
     public function register(Panel $panel): void
     {
         if ($panel->getId() === 'team') {
-            $panel->resources([AssessmentTypeResource::class, AssessmentResource::class]);
+            $panel->resources([AssessmentTypeResource::class, AssessmentResource::class, BadgeResource::class]);
         } elseif ($panel->getId() === 'staff') {
             $panel->resources([AssessmentAttemptResource::class, StaffBadgeResource::class]);
         }
