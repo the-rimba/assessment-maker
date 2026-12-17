@@ -16,6 +16,14 @@ class StaffBadgeResource extends Resource
 {
     protected static ?string $model = StaffBadge::class;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Learning';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'bites-lms-badge';
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $navigationLabel = 'My badges';
 
     public static function canCreate(): bool

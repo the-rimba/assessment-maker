@@ -32,6 +32,14 @@ class AssessmentResource extends Resource
 {
     protected static ?string $model = Assessment::class;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Knowledge';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'bites-lms-attempt';
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    protected static ?int $navigationSort = 10;
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
