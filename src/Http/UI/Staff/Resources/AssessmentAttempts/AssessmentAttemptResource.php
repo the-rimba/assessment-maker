@@ -54,7 +54,6 @@ class AssessmentAttemptResource extends Resource
                         ->placeholder('Search or choose an assessment...')
                         ->options(fn (): array => Assessment::query()
                             ->where('is_active', true)
-                            ->whereNotNull('validity_months')
                             ->orderBy('name')
                             ->pluck('name', 'id')
                             ->all())
@@ -64,14 +63,35 @@ class AssessmentAttemptResource extends Resource
                         ->live()
                         ->afterStateUpdated(function (Set $set, $state): void {
                             $assessment = self::findActiveAssessment($state);
-                            $set('data', []);
+
+                            $initialAnswers = [];
+
+                            if ($assessment) {
+                                foreach ($assessment->schema ?? [] as $field) {
+                                    if ($field['type'] !== 'questions') {
+                                        continue;
+                                    }
+
+                                    foreach ($assessment->content[$field['data']['name']] ?? [] as $block) {
+                                        $question = $block['data'];
+                                        $correctCount = collect($question['options'] ?? [])
+                                            ->filter(fn (array $opt): bool => (bool) ($opt['data']['correct'] ?? false))
+                                            ->count();
+
+                                        $initialAnswers[$question['name']] = $correctCount > 1 ? [] : null;
+                                    }
+                                }
+                            }
+
+                            $set('data', $initialAnswers);
                             $set('assessment_fingerprint', $assessment
                                 ? app(AssessmentSchemaService::class)->fingerprint([
                                     $assessment->schema,
                                     $assessment->content,
                                     $assessment->passing_mark,
                                     $assessment->workflow->value,
-                                    $assessment->validity_months,
+                                    $assessment->badge_id,
+                                    $assessment->badge?->validity_months,
                                     $assessment->code,
                                 ])
                                 : null);
@@ -90,6 +110,8 @@ class AssessmentAttemptResource extends Resource
                         $questionCount = collect($assessment->schema ?? [])
                             ->where('type', 'questions')
                             ->sum(fn (array $field): int => count($assessment->content[$field['data']['name']] ?? []));
+
+                        $validityMonths = $assessment->badge?->validity_months;
 
                         return [
                             TextEntry::make('meta_code')
@@ -112,7 +134,7 @@ class AssessmentAttemptResource extends Resource
 
                             TextEntry::make('meta_validity')
                                 ->label('Certificate Validity')
-                                ->state($assessment->validity_months.' months')
+                                ->state($validityMonths ? $validityMonths.' months' : 'No expiry')
                                 ->badge()
                                 ->color('warning'),
                         ];
@@ -157,8 +179,8 @@ class AssessmentAttemptResource extends Resource
         }
 
         return Assessment::query()
+            ->with('badge')
             ->where('is_active', true)
-            ->whereNotNull('validity_months')
             ->find($id);
     }
 
@@ -191,6 +213,19 @@ class AssessmentAttemptResource extends Resource
         return $components;
     }
 
+    public static function computeFingerprint(Assessment $assessment): string
+    {
+        return app(AssessmentSchemaService::class)->fingerprint([
+            $assessment->schema,
+            $assessment->content,
+            $assessment->passing_mark,
+            $assessment->workflow->value,
+            $assessment->badge_id,
+            $assessment->badge?->validity_months,
+            $assessment->code,
+        ]);
+    }
+
     protected static function buildQuestionCards(?Assessment $assessment): array
     {
         if (! $assessment) {
@@ -214,30 +249,26 @@ class AssessmentAttemptResource extends Resource
 
                 foreach ($question['options'] as $option) {
                     $optionData = $option['data'];
-                    $options[$optionData['key']] = $optionData['value'];
+                    $options[(string) $optionData['key']] = $optionData['value'];
                     $correctCount += (int) (bool) ($optionData['correct'] ?? false);
                 }
-
                 $isMultiple = $correctCount > 1;
-
                 // Left Column: Question prompt, optional description, and optional image
                 $leftColumn = [
                     TextEntry::make('prompt_'.$question['name'])
                         ->hiddenLabel()
                         ->state(new HtmlString(
-                            '<div class="text-base font-medium text-gray-950 dark:text-white">'
+                            ''
                                 .e($question['label'])
-                                .'</div>'
+                                .''
                         )),
                 ];
-
                 if (filled($question['description'] ?? null)) {
                     $leftColumn[] = TextEntry::make('desc_'.$question['name'])
                         ->hiddenLabel()
                         ->state($question['description'])
                         ->color('gray');
                 }
-
                 if (! empty($question['image'])) {
                     $leftColumn[] = MediaEntry::make('image_'.$question['name'])
                         ->hiddenLabel()
@@ -247,6 +278,12 @@ class AssessmentAttemptResource extends Resource
                 // Right Column: Answer choices
                 $input = $isMultiple
                     ? CheckboxList::make('data.'.$question['name'])
+                        ->afterStateHydrated(function (CheckboxList $component, mixed $state): void {
+                            if (! is_array($state)) {
+                                $component->state([]);
+                            }
+                        })
+                        ->bulkToggleable(false)
                     : Radio::make('data.'.$question['name']);
                 $rightColumn = [
                     $input
@@ -290,6 +327,7 @@ class AssessmentAttemptResource extends Resource
                     ->falseIcon('heroicon-o-x-circle'),
                 TextColumn::make('created_at')
                     ->label('Attempted At')
+                    ->state(fn (AssessmentAttempt $record): mixed => data_get($record->metadata, 'legacy_result.dteDateCreated') ?? $record->created_at)
                     ->dateTime('d M Y, H:i')
                     ->sortable(),
             ])

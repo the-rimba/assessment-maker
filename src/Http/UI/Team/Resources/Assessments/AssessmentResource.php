@@ -107,6 +107,7 @@ class AssessmentResource extends Resource
         return $table->columns([
             TextColumn::make('code')->searchable()->sortable(),
             TextColumn::make('name')->searchable()->sortable(),
+            TextColumn::make('learning_module.name')->searchable()->sortable(),
             TextColumn::make('assessmentType.name')->label('Type'),
             TextColumn::make('passing_mark')->suffix('%')->sortable(),
             TextColumn::make('badge.name')->label('Badge awarded')->placeholder('None'),
