@@ -39,7 +39,7 @@ class AssessmentAttemptResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 30;
 
     public static function form(Schema $schema): Schema
     {

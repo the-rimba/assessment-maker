@@ -22,7 +22,7 @@ class StaffBadgeResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 40;
 
     protected static ?string $navigationLabel = 'My badges';
 
