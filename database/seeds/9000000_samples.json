@@ -1,0 +1,329 @@
+{
+  "assessment_maker_assessments": [
+    {
+      "assessment_type_@code": "THEORY_ATTEND_CLASS",
+      "code": "SAMPLE_CLASS_ESD_001",
+      "name": "ESD Awareness - Classroom Attendance",
+      "workflow": "read_acknowledgement",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {
+          "type": "textarea",
+          "data": {
+            "name": "instructions",
+            "label": "Training instructions",
+            "required": true
+          }
+        },
+        {
+          "type": "textarea",
+          "data": {
+            "name": "acknowledgement",
+            "label": "Acknowledgement statement",
+            "required": true
+          }
+        }
+      ],
+      "content": {
+        "instructions": "Attend the instructor-led ESD awareness session and review the controlled learning material. Attendance must be verified by an authorized trainer.",
+        "acknowledgement": "I confirm that I attended the session and understood the ESD precautions explained."
+      },
+      "metadata": {
+        "sample": true,
+        "implementation_status": "requires_workflow_evaluator",
+        "evidence_kind": "class_attendance_acknowledgement",
+        "requires_trainer_attendance_verification": true,
+        "requires_staff_acknowledgement": true,
+        "learning_material_document_code": null
+      }
+    },
+    {
+      "assessment_type_@code": "THEORY_SELF_STUDY",
+      "code": "SAMPLE_SELF_STUDY_ESD_001",
+      "name": "ESD Awareness - Self Study",
+      "workflow": "read_acknowledgement",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {
+          "type": "textarea",
+          "data": {
+            "name": "instructions",
+            "label": "Reading instructions",
+            "required": true
+          }
+        },
+        {
+          "type": "textarea",
+          "data": {
+            "name": "acknowledgement",
+            "label": "Acknowledgement statement",
+            "required": true
+          }
+        }
+      ],
+      "content": {
+        "instructions": "Read the assigned controlled ESD procedure in full before acknowledging.",
+        "acknowledgement": "I confirm that I have read and understood the assigned ESD procedure."
+      },
+      "metadata": {
+        "sample": true,
+        "implementation_status": "requires_workflow_evaluator",
+        "evidence_kind": "self_study_acknowledgement",
+        "requires_staff_acknowledgement": true,
+        "learning_material_document_code": null
+      }
+    },
+    {
+      "assessment_type_@code": "THEORY_TEST",
+      "code": "SAMPLE_THEORY_ESD_001",
+      "name": "ESD Handling - Theory Test",
+      "workflow": "theory_test",
+      "passing_mark": 80,
+      "is_active": true,
+      "schema": [
+        {
+          "type": "textarea",
+          "data": {
+            "name": "instructions",
+            "label": "Instructions",
+            "required": true
+          }
+        },
+        {
+          "type": "questions",
+          "data": {
+            "name": "questions",
+            "label": "Theory questions"
+          }
+        }
+      ],
+      "content": {
+        "instructions": "Choose the best answer for each ESD handling question. This is a demonstration assessment, not an approved site qualification.",
+        "questions": [
+          {
+            "type": "quiz",
+            "data": {
+              "name": "esd_q01",
+              "label": "What should be checked before handling ESD-sensitive devices?",
+              "description": null,
+              "image": null,
+              "options": [
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "a",
+                    "value": "Use an approved grounded wrist strap and verify its test status",
+                    "correct": true,
+                    "id": "esd_q01__a"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "b",
+                    "value": "Wear ordinary gloves without checking grounding",
+                    "correct": false,
+                    "id": "esd_q01__b"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "c",
+                    "value": "Touch exposed devices to test static charge",
+                    "correct": false,
+                    "id": "esd_q01__c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "quiz",
+            "data": {
+              "name": "esd_q02",
+              "label": "What is the correct response to a failed wrist-strap check?",
+              "description": null,
+              "image": null,
+              "options": [
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "a",
+                    "value": "Continue processing and record the problem later",
+                    "correct": false,
+                    "id": "esd_q02__a"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "b",
+                    "value": "Stop handling and follow the site escalation procedure",
+                    "correct": true,
+                    "id": "esd_q02__b"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "c",
+                    "value": "Move the device to another unprotected workbench",
+                    "correct": false,
+                    "id": "esd_q02__c"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "quiz",
+            "data": {
+              "name": "esd_q03",
+              "label": "Which packaging should be used for ESD-sensitive devices?",
+              "description": null,
+              "image": null,
+              "options": [
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "a",
+                    "value": "Use any bag that fits",
+                    "correct": false,
+                    "id": "esd_q03__a"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "b",
+                    "value": "Use approved ESD-protective packaging",
+                    "correct": true,
+                    "id": "esd_q03__b"
+                  }
+                },
+                {
+                  "type": "option",
+                  "data": {
+                    "key": "c",
+                    "value": "Use ordinary paper wrapping",
+                    "correct": false,
+                    "id": "esd_q03__c"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "metadata": {
+        "sample": true,
+        "implementation_status": "existing_quiz_engine",
+        "evidence_kind": "auto_scored_theory",
+        "sample_pass_mark_percent": 80
+      }
+    },
+    {
+      "assessment_type_@code": "PRACTICAL",
+      "code": "SAMPLE_PRACTICAL_ESD_001",
+      "name": "ESD Workstation Preparation - Practical Observation",
+      "workflow": "practical",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {
+          "type": "textarea",
+          "data": {
+            "name": "instructions",
+            "label": "Assessor instructions",
+            "required": true
+          }
+        }
+      ],
+      "content": {
+        "instructions": "An authorized observer witnesses the operator preparing an ESD-controlled workstation and records each criterion as pass, fail, or not applicable where allowed."
+      },
+      "metadata": {
+        "sample": true,
+        "implementation_status": "requires_workflow_evaluator",
+        "evidence_kind": "observer_checklist",
+        "requires_observer": true,
+        "criteria": [
+          {
+            "key": "ppe",
+            "label": "Select and wear required ESD protection",
+            "critical": true,
+            "allow_na": false
+          },
+          {
+            "key": "wrist_test",
+            "label": "Perform and record wrist strap verification",
+            "critical": true,
+            "allow_na": false
+          },
+          {
+            "key": "work_surface",
+            "label": "Verify approved grounded work surface",
+            "critical": true,
+            "allow_na": false
+          },
+          {
+            "key": "handling",
+            "label": "Demonstrate safe handling of sensitive devices",
+            "critical": true,
+            "allow_na": false
+          },
+          {
+            "key": "escalation",
+            "label": "Explain and demonstrate escalation of abnormal conditions",
+            "critical": true,
+            "allow_na": false
+          }
+        ],
+        "pass_rule": "all_required_criteria_pass",
+        "observer_id_source": "authenticated_staff"
+      }
+    },
+    {
+      "assessment_type_@code": "LAQ",
+      "code": "SAMPLE_LAQ_INSP_001",
+      "name": "Visual Inspection - Lot Acceptance Qualification",
+      "workflow": "laq",
+      "passing_mark": 100,
+      "is_active": true,
+      "schema": [
+        {
+          "type": "textarea",
+          "data": {
+            "name": "instructions",
+            "label": "LAQ instructions",
+            "required": true
+          }
+        }
+      ],
+      "content": {
+        "instructions": "Observe traceable inspection lots. Record the lot identity, inspection outcome, observation time and observer for each lot. Apply the site-approved LAQ criteria before qualification."
+      },
+      "metadata": {
+        "sample": true,
+        "implementation_status": "requires_workflow_evaluator",
+        "evidence_kind": "laq_observed_lots",
+        "requires_observer": true,
+        "minimum_items": 9,
+        "required_ok_items": 9,
+        "maximum_failed_items_for_pass": 0,
+        "one_failed_item_action": "re_ojt",
+        "two_or_more_failed_items_action": "retraining",
+        "lot_fields": [
+          "lot_reference",
+          "result",
+          "observed_at",
+          "observer_id"
+        ],
+        "criteria_status": "illustrative_not_site_approved"
+      }
+    }
+  ]
+}
