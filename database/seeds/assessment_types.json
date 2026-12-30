@@ -1,0 +1,173 @@
+{
+    "assessment_maker_assessment_types": [
+        {
+        "code": "THEORY_ATTEND_CLASS","name": "Theory (no Test) — Attend class","workflow": "read_acknowledgement","is_active": true,
+        "schema": [
+            {
+            "type": "acknowledgement",
+            "data": {"name": "read_and_understand","label": "Read and Understand","required": true}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Student","Trainer"],
+            "location": ["Academy","any"],
+            "acknowledged_by": ["Student"],
+            "question_style": "One checkbox: Read and Understand",
+            "completion_criteria": "Student read and acknowledge",
+            "rule_status": "template_only",
+            "notes": {
+            "trainer_fill_semantics": "Unspecified; the staff screen only records the logged-in student acknowledgement. Separate trainer entries require an approved design.",
+            "attendance_verification": "Not specified; not enforced"
+            }
+        }
+        },
+        {
+        "code": "THEORY_SELF_STUDY","name": "Theory (no Test) — Self study","workflow": "read_acknowledgement","is_active": true,
+        "schema": [
+            {
+            "type": "acknowledgement",
+            "data": {"name": "read_and_understand","label": "Read and Understand","required": true}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Student"],
+            "location": ["Academy","any"],
+            "acknowledged_by": [],
+            "question_style": "One checkbox: Read and Understand",
+            "completion_criteria": "Student read and acknowledge",
+            "rule_status": "template_only",
+            "notes": {
+            "acknowledged_by_note": "Matrix is blank; checkbox is student self-acknowledgement, not an additional approver."
+            }
+        }
+        },
+        {
+        "code": "THEORY_TEST","name": "Theory Test","workflow": "theory_test","is_active": true,
+        "schema": [
+            {
+            "type": "questions",
+            "data": {"name": "questions","label": "Multiple Choice Questions & Answers"}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Student"],
+            "location": ["Academy","any"],
+            "acknowledged_by": [],
+            "question_style": "Multiple Choice Questions & Answers",
+            "completion_criteria": "Student performs test and earns 100%",
+            "rule_status": "template_only",
+            "notes": {
+            "passing_mark": 100,
+            "question_bank": "Not supplied. No assessment or answer key has been invented."
+            }
+        }
+        },
+        {
+        "code": "PRACTICAL","name": "Practical","workflow": "practical","is_active": false,
+        "schema": [
+            {
+            "type": "observation_form",
+            "data": {"name": "observations","label": "Observation Form"}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Buddy","Trainer"],
+            "location": ["Academy","any"],
+            "acknowledged_by": ["Student","Supervisor"],
+            "question_style": "Observation Form",
+            "completion_criteria": null,
+            "rule_status": "draft",
+            "notes": {
+            "completion_rule": "Not specified; type inactive. Observation form questions and multi-person approvals not implemented.",
+            "form_fields": "Not supplied"
+            }
+        }
+        },
+        {
+        "code": "GAGE_RR","name": "Gage R&R","workflow": "gage_rr","is_active": true,
+        "schema": [
+            {
+            "type": "text",
+            "data": {"name": "process","label": "Inspection process","required": true}
+            },
+            {
+            "type": "textarea",
+            "data": {"name": "instructions","label": "Instructions","required": true}
+            },
+            {
+            "type": "questions",
+            "data": {"name": "questions","label": "Choose one"}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Student"],
+            "location": ["Academy","any"],
+            "acknowledged_by": [],
+            "question_style": "Multiple Choice Questions & Answers",
+            "completion_criteria": "Student performs test and earns 100%",
+            "rule_status": "template_only",
+            "notes": {
+            "passing_mark": 100,
+            "question_bank": "Not supplied. No assessment or answer key has been invented."
+            },
+            "reference_trials": 3
+        }
+        },
+        {
+        "code": "LAQ","name": "LAQ","workflow": "laq","is_active": false,
+        "schema": [
+            {
+            "type": "laq_form",
+            "data": {"name": "laq_evidence","label": "LAQ Form"}
+            }
+        ],
+        "metadata": {
+            "matrix_version": "2026-12-16 supplied assessment matrix",
+            "filled_by": ["Student","Supervisor/Buddy?"],
+            "location": ["WorkStation"],
+            "acknowledged_by": ["Trainer","Manager","Process Engineer","Supervisor"],
+            "question_style": "LAQ Form",
+            "completion_criteria": "9 lots with no NG",
+            "rule_status": "draft",
+            "notes": {
+            "filler_uncertain": true,
+            "lot_rule": "No NG across 9 lots, but lot identity, evidence, NG definition, reset policy and signature sequence unspecified.",
+            "form_fields": "Not supplied",
+            "signoffs": "Not implemented; role authorization and sequence require approval"
+            }
+        }
+        },
+        {
+            "code": "ATM-MCQ",
+            "name": "ATM Legacy Multiple Choice",
+            "is_active": false,
+            "workflow": "legacy_multiple_choice",
+            "schema": [
+                {
+                    "type": "text",
+                    "data": {
+                        "name": "introduction",
+                        "label": "Introduction",
+                        "required": false
+                    }
+                },
+                {
+                    "type": "questions",
+                    "data": {
+                        "name": "questions",
+                        "label": "Questions",
+                        "required": true
+                    }
+                }
+            ],
+            "metadata": {
+                "source_system": "ATM_LMS"
+            }
+        }
+    ]
+}
